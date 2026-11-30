@@ -343,7 +343,11 @@ class MainActivity : ComponentActivity() {
         val page by androidx.compose.runtime.key(thread) {
             val opened = androidx.compose.runtime.remember { java.util.concurrent.atomic.AtomicBoolean(false) }
             produceState(MessageStore.Page(emptyList(), false), version, reach) {
-                if (!opened.getAndSet(true)) value = withContext(Dispatchers.IO) { store.opening(thread) }
+                // Marked done only once it has shown, so a load cut short by a change tries again.
+                if (!opened.get()) {
+                    value = withContext(Dispatchers.IO) { store.opening(thread) }
+                    opened.set(true)
+                }
                 value = withContext(Dispatchers.IO) { store.page(thread, reach) }
             }
         }
