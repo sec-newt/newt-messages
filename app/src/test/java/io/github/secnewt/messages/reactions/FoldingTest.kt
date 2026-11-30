@@ -8,7 +8,7 @@ import org.junit.Test
 
 class FoldingTest {
 
-    private val becca = Person("+19725550111", "Becca")
+    private val vera = Person("+19725550111", "Vera")
     private val sam = Person("+12145550122", "Sam")
     private val riley = Person("+14695550133", "Riley")
     private var next = 0L
@@ -16,9 +16,9 @@ class FoldingTest {
 
     @Test
     fun `a reaction text becomes an emoji on its message`() {
-        val folded = Folding.fold(listOf(msg("Let's do lunch"), msg("Loved “Let's do lunch”", becca), msg("Noon?", becca)))
+        val folded = Folding.fold(listOf(msg("Let's do lunch"), msg("Loved “Let's do lunch”", vera), msg("Noon?", vera)))
         assertEquals(listOf("Let's do lunch", "Noon?"), folded.map { it.body })
-        assertEquals(listOf(Reaction("❤️", becca)), folded[0].reactions)
+        assertEquals(listOf(Reaction("❤️", vera)), folded[0].reactions)
     }
 
     @Test
@@ -36,9 +36,9 @@ class FoldingTest {
         val folded = Folding.fold(
             listOf(
                 msg("Brisket Saturday"),
-                msg("Loved “Brisket Saturday”", becca),
+                msg("Loved “Brisket Saturday”", vera),
                 msg("Liked “Brisket Saturday”", sam),
-                msg("Removed a heart from “Brisket Saturday”", becca),
+                msg("Removed a heart from “Brisket Saturday”", vera),
             ),
         )
         assertEquals(1, folded.size)
@@ -47,21 +47,21 @@ class FoldingTest {
 
     @Test
     fun `the same person reacting twice keeps one`() {
-        val folded = Folding.fold(listOf(msg("hi"), msg("Loved “hi”", becca), msg("Loved “hi”", becca)))
-        assertEquals(listOf(Reaction("❤️", becca)), folded[0].reactions)
+        val folded = Folding.fold(listOf(msg("hi"), msg("Loved “hi”", vera), msg("Loved “hi”", vera)))
+        assertEquals(listOf(Reaction("❤️", vera)), folded[0].reactions)
     }
 
     @Test
     fun `a reaction to a message that isn't here shows as a short line`() {
-        val folded = Folding.fold(listOf(msg("Liked “something from last year”", becca)))
+        val folded = Folding.fold(listOf(msg("Liked “something from last year”", vera)))
         assertEquals(listOf("👍 to “something from last year”"), folded.map { it.body })
         // A removal of something not here just disappears.
-        assertEquals(emptyList<String>(), Folding.fold(listOf(msg("Removed a like from “gone”", becca))).map { it.body })
+        assertEquals(emptyList<String>(), Folding.fold(listOf(msg("Removed a like from “gone”", vera))).map { it.body })
     }
 
     @Test
     fun `my own reactions count too`() {
-        val folded = Folding.fold(listOf(msg("Home by 6", becca), msg("Liked “Home by 6”")))
+        val folded = Folding.fold(listOf(msg("Home by 6", vera), msg("Liked “Home by 6”")))
         assertEquals(listOf(Reaction("👍", null)), folded[0].reactions)
     }
 }

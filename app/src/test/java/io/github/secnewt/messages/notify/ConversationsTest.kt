@@ -20,7 +20,7 @@ class ConversationsTest {
 
     @Test
     fun `sound and alerts gets the chat its own channel, so the shared one isn't changed`() {
-        val chat = Chat(42, listOf(Person("+19725550111", "Becca")), "hi", 0)
+        val chat = Chat(42, listOf(Person("+19725550111", "Vera")), "hi", 0)
         Conversations.settings(context, chat)
         val own = system.notificationChannels.single { it.conversationId == "thread-42" }
         assertEquals(Notifier.CHANNEL_MESSAGES, own.parentChannelId)

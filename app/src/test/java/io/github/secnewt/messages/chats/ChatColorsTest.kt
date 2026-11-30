@@ -9,7 +9,7 @@ class ChatColorsTest {
 
     private val dave = Person("+14695550133", "Pastor Dave")
     private val sam = Person("+12145550122", "Sam")
-    private val becca = Person("+19725550111", "Becca")
+    private val vera = Person("+19725550111", "Vera")
     private fun hues(people: List<Person>, picked: Map<String, PersonHue> = emptyMap()) =
         ChatColors.assign(people, picked).let { colors -> people.map { colors.getValue(ChatColors.key(it.address)) } }
 
@@ -17,12 +17,12 @@ class ChatColorsTest {
     fun `a name picks the same color Newt Phone gives it`() {
         assertEquals(PersonHue.TEAL, PersonHue.fromName("Sam"))
         assertEquals(PersonHue.TEAL, PersonHue.fromName("Pastor Dave"))
-        assertEquals(PersonHue.YELLOW, PersonHue.fromName("Becca"))
+        assertEquals(PersonHue.YELLOW, PersonHue.fromName("Vera"))
     }
 
     @Test
     fun `two people whose names pick the same color get different ones`() {
-        val (d, s, b) = hues(listOf(dave, sam, becca))
+        val (d, s, b) = hues(listOf(dave, sam, vera))
         assertNotEquals(d, s)
         assertEquals(PersonHue.YELLOW, b)
         // The earlier number keeps its own color; only the other one moves.
@@ -39,7 +39,7 @@ class ChatColorsTest {
 
     @Test
     fun `a color I picked stays, and others move out of its way`() {
-        val (d, s, b) = hues(listOf(dave, sam, becca), mapOf(ChatColors.key(becca.address) to PersonHue.TEAL))
+        val (d, s, b) = hues(listOf(dave, sam, vera), mapOf(ChatColors.key(vera.address) to PersonHue.TEAL))
         assertEquals(PersonHue.TEAL, b)
         assertTrue(d != PersonHue.TEAL && s != PersonHue.TEAL && d != s)
     }
@@ -55,12 +55,12 @@ class ChatColorsTest {
     @Test
     fun `the same number written two ways is one person`() {
         assertEquals(ChatColors.key("+1 (972) 555-0111"), ChatColors.key("9725550111"))
-        val colors = ChatColors.assign(listOf(becca, Person("972-555-0111", "Becca")), emptyMap())
+        val colors = ChatColors.assign(listOf(vera, Person("972-555-0111", "Vera")), emptyMap())
         assertEquals(1, colors.size)
     }
 
     @Test
     fun `the order Android lists people in doesn't change anyone's color`() {
-        assertEquals(hues(listOf(dave, sam, becca)), hues(listOf(sam, becca, dave)).let { listOf(it[2], it[0], it[1]) })
+        assertEquals(hues(listOf(dave, sam, vera)), hues(listOf(sam, vera, dave)).let { listOf(it[2], it[0], it[1]) })
     }
 }

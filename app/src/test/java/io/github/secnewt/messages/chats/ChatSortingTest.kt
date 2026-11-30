@@ -7,16 +7,16 @@ import org.junit.Test
 
 class ChatSortingTest {
 
-    private val becca = Person("+19725550111", "Becca")
+    private val vera = Person("+19725550111", "Vera")
     private val sam = Person("2145550122")
     private fun chat(id: Long, vararg people: Person, time: Long = id, pinned: Boolean = false) =
         Chat(id, people.toList(), "hi", time, pinned = pinned)
 
     @Test
     fun `chats land in the right tab`() {
-        assertEquals(ChatTab.PEOPLE, ChatSorting.tabFor(chat(1, becca)))
+        assertEquals(ChatTab.PEOPLE, ChatSorting.tabFor(chat(1, vera)))
         assertEquals(ChatTab.PEOPLE, ChatSorting.tabFor(chat(2, sam)))
-        assertEquals(ChatTab.GROUPS, ChatSorting.tabFor(chat(3, becca, sam)))
+        assertEquals(ChatTab.GROUPS, ChatSorting.tabFor(chat(3, vera, sam)))
         assertEquals(ChatTab.CODES, ChatSorting.tabFor(chat(4, Person("72975"))))
         assertEquals(ChatTab.CODES, ChatSorting.tabFor(chat(5, Person("AMAZON"))))
         // A saved contact is a person, even with a short number.
@@ -33,14 +33,14 @@ class ChatSortingTest {
 
     @Test
     fun `pinned first, then newest`() {
-        val chats = listOf(chat(1, becca, time = 10), chat(2, sam, time = 30), chat(3, Person("4695550133"), time = 20, pinned = true))
+        val chats = listOf(chat(1, vera, time = 10), chat(2, sam, time = 30), chat(3, Person("4695550133"), time = 20, pinned = true))
         assertEquals(listOf(3L, 2L, 1L), ChatSorting.inTab(chats, ChatTab.PEOPLE).map { it.threadId })
     }
 
     @Test
     fun `unread chats come right after pinned ones`() {
         val chats = listOf(
-            chat(1, becca, time = 30),
+            chat(1, vera, time = 30),
             chat(2, sam, time = 10).copy(unread = 2),
             chat(3, Person("4695550133"), time = 5, pinned = true),
         )
@@ -49,11 +49,11 @@ class ChatSortingTest {
 
     @Test
     fun `search by member finds every group with them`() {
-        val family = chat(1, becca, sam).copy(name = "Family")
-        val church = chat(2, becca, Person("4695550133"))
-        val solo = chat(3, becca)
+        val family = chat(1, vera, sam).copy(name = "Family")
+        val church = chat(2, vera, Person("4695550133"))
+        val solo = chat(3, vera)
         val chats = listOf(family, church, solo)
-        assertEquals(listOf(1L, 2L), ChatSorting.groupsWith(chats, "becca").map { it.threadId })
+        assertEquals(listOf(1L, 2L), ChatSorting.groupsWith(chats, "vera").map { it.threadId })
         assertEquals(listOf(1L), ChatSorting.groupsWith(chats, "555-0122").map { it.threadId })
         assertTrue(ChatSorting.groupsWith(chats, "").isEmpty())
     }

@@ -4,7 +4,7 @@ import android.content.Context
 
 /** How a reaction notifies. */
 enum class ReactionNotify(val label: String, val explanation: String) {
-    QUIET("As a reaction", "A quiet notification like \"Becca ❤️ your message\""),
+    QUIET("As a reaction", "A quiet notification like \"Vera ❤️ your message\""),
     OFF("Don't notify", "Reactions just show on the message"),
     LIKE_A_TEXT("Like a text", "With sound, like any message"),
 }
@@ -19,7 +19,7 @@ enum class LockScreen(val label: String, val explanation: String) {
 /** Saying who a message is from, out loud. */
 enum class SpeakMode(val label: String, val explanation: String) {
     OFF("Off", "Never speak"),
-    ALWAYS("Always", "\"Message from Becca\", when the ringer is on or headphones are in"),
+    ALWAYS("Always", "\"Message from Vera\", when the ringer is on or headphones are in"),
     HEADPHONES_ONLY("Headphones only", "Only when headphones are connected"),
 }
 
@@ -108,7 +108,7 @@ object Speaking {
     }
 
     /**
-     * What gets said, with the message read out when [body] is given: "Message from Becca:
+     * What gets said, with the message read out when [body] is given: "Message from Vera:
      * Can you grab milk?". A sign-in code is never read aloud, just called one.
      */
     fun text(name: String?, number: String, group: String?, body: String?): String {
@@ -118,7 +118,7 @@ object Speaking {
         return "$who: " + (if (words.length > 300) words.take(300) + "…" else words)
     }
 
-    /** "Message from Becca", or the number read digit by digit. */
+    /** "Message from Vera", or the number read digit by digit. */
     fun text(name: String?, number: String, group: String?): String {
         val who = name ?: number.filter { it.isDigit() }.let { d ->
             if (d.length == 10) listOf(d.substring(0, 3), d.substring(3, 6), d.substring(6)).joinToString(", ") { it.toList().joinToString(" ") }

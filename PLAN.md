@@ -46,7 +46,7 @@ How it works:
    message in the same chat (cut-off quotes allowed), the emoji goes on that message. The raw
    text is marked read, never deleted, so other apps and backups still see it.
 2. **Notification setting:**
-   - *As a reaction* (default): a quiet "Becca ❤️ your message “Let's do lunch…”"
+   - *As a reaction* (default): a quiet "Vera ❤️ your message “Let's do lunch…”"
    - *Don't notify*
    - *Like a text*, which is what QUIK does
 3. **No matching message** (deleted, or too far back): it still shows as a reaction to "a
@@ -64,7 +64,7 @@ notification code lists unread messages as they are.
 - **Spam blocking:** Android's block list, shared with Newt Phone, so a block in either app
   applies to both. Newt Phone's rules carry over: contacts always get through, and "numbers
   starting with" rules.
-- **Speak the sender** ("Message from Becca"), reusing Newt Phone's announcement settings.
+- **Speak the sender** ("Message from Vera"), reusing Newt Phone's announcement settings.
 - **Copy two-factor codes** from the notification. The copy is marked sensitive and cleared
   after a minute or two.
 - **Newt Home:** "3 unread" under Messages, like missed calls under Phone.
