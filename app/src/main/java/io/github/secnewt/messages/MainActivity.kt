@@ -43,6 +43,7 @@ import io.github.secnewt.messages.ui.ChatScreen
 import io.github.secnewt.messages.ui.WelcomeScreen
 import io.github.secnewt.ui.NewtTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
 import java.util.Date
 
@@ -199,8 +200,16 @@ class MainActivity : ComponentActivity() {
     private fun Messages() {
         val store = messageStore
         var tab by rememberSaveable { mutableStateOf(ChatTab.PEOPLE) }
-        // Reloaded on leaving a chat too, so a draft left there shows in the list.
-        val chats by produceState(lastChats, version, openThread) {
+        // Reloaded on leaving a chat too, so a draft left there shows in the list, and on opening
+        // a chat the list doesn't have yet. Not on opening one it has: the chat already has what
+        // it needs, and the reload would slow its messages down.
+        var listReloads by androidx.compose.runtime.remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            androidx.compose.runtime.snapshotFlow { openThread }.drop(1).collect { opened ->
+                if (opened == null || lastChats.none { it.threadId == opened }) listReloads++
+            }
+        }
+        val chats by produceState(lastChats, version, listReloads) {
             value = withContext(Dispatchers.IO) { store.chats() }.also { lastChats = it }
         }
         val thread = openThread
@@ -246,7 +255,7 @@ class MainActivity : ComponentActivity() {
                 onTestVoice = {
                     io.github.secnewt.messages.settings.Speaker.speak(
                         this,
-                        io.github.secnewt.messages.settings.Speaking.text("Becca", "", null, if (current.readMessage) "Can you grab milk?" else null),
+                        io.github.secnewt.messages.settings.Speaking.text("Vera", "", null, if (current.readMessage) "Can you grab milk?" else null),
                     ) { spoke ->
                         if (!spoke) {
                             Toast.makeText(
@@ -327,8 +336,20 @@ class MainActivity : ComponentActivity() {
         }
         // The newest messages first; "Show older messages" reaches further back, a page at a time.
         var reach by rememberSaveable(thread) { mutableIntStateOf(MessageStore.PAGE) }
-        val page by produceState(MessageStore.Page(emptyList(), false), thread, version, reach) {
-            value = withContext(Dispatchers.IO) { store.page(thread, reach) }
+        // Opening a chat: its newest few messages show straight away, then the rest of the page
+        // fills in above them. ("Show older" waits for the full page, so it's never early.)
+        // Each chat starts empty, so going straight from one chat to another never shows the
+        // last chat's messages under the new one's name.
+        val page by androidx.compose.runtime.key(thread) {
+            val opened = androidx.compose.runtime.remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+            produceState(MessageStore.Page(emptyList(), false), version, reach) {
+                // Marked done only once it has shown, so a load cut short by a change tries again.
+                if (!opened.get()) {
+                    value = withContext(Dispatchers.IO) { store.opening(thread) }
+                    opened.set(true)
+                }
+                value = withContext(Dispatchers.IO) { store.page(thread, reach) }
+            }
         }
         val messages = page.messages
         LaunchedEffect(thread, version) {

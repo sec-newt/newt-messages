@@ -120,7 +120,7 @@ class Notifier(private val context: Context) {
         }
     }
 
-    /** "Becca ❤️ your message “Let's do lunch…”", quietly. */
+    /** "Vera ❤️ your message “Let's do lunch…”", quietly. */
     fun reaction(threadId: Long, from: Person, reaction: ParsedReaction, target: Message?) {
         if (!allowed() || reaction.removed || settings.muted(threadId)) return
         val how = settings.settings().reactions

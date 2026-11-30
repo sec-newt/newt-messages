@@ -130,7 +130,7 @@ class ChatScreensTest {
     }
 
     private val sendingProblems = listOf(
-        io.github.secnewt.messages.chats.Message(1, "See you at 6", 8 * SampleChats.HOUR, SampleChats.becca),
+        io.github.secnewt.messages.chats.Message(1, "See you at 6", 8 * SampleChats.HOUR, SampleChats.vera),
         io.github.secnewt.messages.chats.Message(2, "On my way", 9 * SampleChats.HOUR, status = io.github.secnewt.messages.chats.SendStatus.DELIVERED),
         io.github.secnewt.messages.chats.Message(3, "Running late, 10 minutes", 10 * SampleChats.HOUR, status = io.github.secnewt.messages.chats.SendStatus.FAILED),
         io.github.secnewt.messages.chats.Message(4, "Parking now", 10 * SampleChats.HOUR + 60_000, status = io.github.secnewt.messages.chats.SendStatus.SENT),
@@ -261,7 +261,7 @@ class ChatScreensTest {
         val messages = listOf(
             io.github.secnewt.messages.chats.Message(1, "Small group moved to Thursday", 7 * SampleChats.HOUR, SampleChats.pastor),
             io.github.secnewt.messages.chats.Message(2, "Works for me", 8 * SampleChats.HOUR, SampleChats.sam),
-            io.github.secnewt.messages.chats.Message(3, "I'll bring snacks", 9 * SampleChats.HOUR, SampleChats.becca),
+            io.github.secnewt.messages.chats.Message(3, "I'll bring snacks", 9 * SampleChats.HOUR, SampleChats.vera),
         )
         ChatScreen(chat, messages, "", {}, {}, {}, SampleChats.time)
     }
@@ -355,7 +355,7 @@ class ChatScreensTest {
     }
 
     private val contacts = listOf(
-        io.github.secnewt.messages.chats.ContactNumber("Becca", "+19725550111", "Mobile"),
+        io.github.secnewt.messages.chats.ContactNumber("Vera", "+19725550111", "Mobile"),
         io.github.secnewt.messages.chats.ContactNumber("Mom", "+19725550144", "Home"),
         io.github.secnewt.messages.chats.ContactNumber("Pastor Dave", "+14695550133", "Work"),
     )
@@ -367,8 +367,8 @@ class ChatScreensTest {
     fun pickingTwoPeopleStartsAGroup() {
         var started: List<String>? = null
         composeRule.setContent { io.github.secnewt.ui.NewtTheme(darkTheme = true) { NewChatScreen(contacts, onBack = {}, onStart = { started = it }) } }
-        composeRule.onNodeWithText("Becca").performClick()
-        composeRule.onNodeWithText("Text Becca").assertIsDisplayed()
+        composeRule.onNodeWithText("Vera").performClick()
+        composeRule.onNodeWithText("Text Vera").assertIsDisplayed()
         composeRule.onNodeWithText("Mom").performClick()
         composeRule.onNodeWithText("Start a group of 2").performClick()
         assertEquals(listOf("+19725550111", "+19725550144"), started)
@@ -395,7 +395,7 @@ class ChatScreensTest {
                 )
             }
         }
-        composeRule.onNodeWithContentDescription("Becca: Thank you both!", substring = true)
+        composeRule.onNodeWithContentDescription("Vera: Thank you both!", substring = true)
             .performTouchInput { longClick(androidx.compose.ui.geometry.Offset(80f, center.y)) }
         composeRule.onNodeWithContentDescription("React 🙏").performClick()
         assertEquals(4L to "🙏", reacted)
@@ -419,14 +419,14 @@ class ChatScreensTest {
                 )
             }
         }
-        openOptions("Becca: Thank you both!")
+        openOptions("Vera: Thank you both!")
         composeRule.onNodeWithText("Delete this message").performClick()
         // Gone from the screen, not yet from the phone, with Undo.
-        composeRule.onAllNodesWithContentDescription("Becca: Thank you both!", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Vera: Thank you both!", substring = true).assertCountEquals(0)
         assertEquals(null, deleted)
         composeRule.onNodeWithText("Undo").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Becca: Thank you both!", substring = true).assertExists()
+        composeRule.onNodeWithContentDescription("Vera: Thank you both!", substring = true).assertExists()
         assertEquals(null, deleted)
     }
 
@@ -444,7 +444,7 @@ class ChatScreensTest {
                 }
             }
         }
-        openOptions("Becca: Thank you both!")
+        openOptions("Vera: Thank you both!")
         composeRule.onNodeWithText("Delete this message").performClick()
         open = false
         composeRule.waitForIdle()
@@ -537,8 +537,8 @@ class ChatScreensTest {
     fun searchResults() = composeRule.newtScreenshot("search-dark", dark = true) {
         ChatListScreen(
             SampleChats.chats, ChatTab.PEOPLE, onTab = {}, onOpen = {}, time = SampleChats.time,
-            query = "becca", onQuery = {},
-            hits = listOf(io.github.secnewt.messages.chats.SearchHit(4, "Becca said the brisket is ready at six", 11 * SampleChats.HOUR)),
+            query = "vera", onQuery = {},
+            hits = listOf(io.github.secnewt.messages.chats.SearchHit(4, "Vera said the brisket is ready at six", 11 * SampleChats.HOUR)),
         )
     }
 
@@ -571,7 +571,7 @@ class ChatScreensTest {
                 )
             }
         }
-        composeRule.onNodeWithContentDescription("Becca, pinned, 2 unread", substring = true).performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription("Vera, pinned, 2 unread", substring = true).performTouchInput { longClick() }
         composeRule.onNodeWithText("1 chat picked").assertIsDisplayed()
         // While picking, a tap adds another chat instead of opening it.
         composeRule.onNodeWithContentDescription("Mom.", substring = true).performClick()
@@ -622,14 +622,14 @@ class ChatScreensTest {
             .first { it.label == "See who reacted" }.action()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Reactions").assertIsDisplayed()
-        composeRule.onNodeWithText("Mom, Becca").assertIsDisplayed()
+        composeRule.onNodeWithText("Mom, Vera").assertIsDisplayed()
     }
 
     @Test
     fun savedContactsCanBeViewedAndEdited() {
         var opened: Pair<String, Boolean>? = null
         val withContact = SampleChats.family.copy(
-            people = SampleChats.family.people.map { if (it.name == "Becca") it.copy(contact = "content://contacts/1") else it },
+            people = SampleChats.family.people.map { if (it.name == "Vera") it.copy(contact = "content://contacts/1") else it },
         )
         composeRule.setContent {
             io.github.secnewt.ui.NewtTheme(darkTheme = true) {
@@ -639,9 +639,9 @@ class ChatScreensTest {
                 )
             }
         }
-        openMore("Becca")
-        composeRule.onNodeWithContentDescription("Edit Becca's contact").performClick()
-        assertEquals("Becca" to true, opened)
+        openMore("Vera")
+        composeRule.onNodeWithContentDescription("Edit Vera's contact").performClick()
+        assertEquals("Vera" to true, opened)
     }
 
     @Test
@@ -664,28 +664,28 @@ class ChatScreensTest {
     @Test
     fun aNewMessageScrollsIntoView() {
         var messages by androidx.compose.runtime.mutableStateOf(
-            (1L..40L).map { io.github.secnewt.messages.chats.Message(it, "Message $it", it * 60_000, SampleChats.becca) },
+            (1L..40L).map { io.github.secnewt.messages.chats.Message(it, "Message $it", it * 60_000, SampleChats.vera) },
         )
         composeRule.setContent {
             io.github.secnewt.ui.NewtTheme(darkTheme = true) {
                 ChatScreen(SampleChats.chats[0], messages, draft = "", onDraftChange = {}, onSend = {}, onBack = {}, time = SampleChats.time)
             }
         }
-        composeRule.onNodeWithContentDescription("Becca: Message 40", substring = true).assertIsDisplayed()
-        messages = messages + io.github.secnewt.messages.chats.Message(41, "Just arrived", 41 * 60_000, SampleChats.becca)
+        composeRule.onNodeWithContentDescription("Vera: Message 40", substring = true).assertIsDisplayed()
+        messages = messages + io.github.secnewt.messages.chats.Message(41, "Just arrived", 41 * 60_000, SampleChats.vera)
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Becca: Just arrived", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Vera: Just arrived", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun reactionsAreReadOutWithTheMessage() {
         composeRule.setContent { io.github.secnewt.ui.NewtTheme(darkTheme = true) { family() } }
-        composeRule.onNodeWithContentDescription("Reactions: ❤️ from Mom, ❤️ from Becca, 😂 from Sam", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Reactions: ❤️ from Mom, ❤️ from Vera, 😂 from Sam", substring = true).assertIsDisplayed()
     }
 
     private val withNumber = listOf(
-        io.github.secnewt.messages.chats.Message(1, "214-555-1234", 60_000, SampleChats.becca),
-        io.github.secnewt.messages.chats.Message(2, "", 120_000, SampleChats.becca, images = listOf("content://mms/part/9")),
+        io.github.secnewt.messages.chats.Message(1, "214-555-1234", 60_000, SampleChats.vera),
+        io.github.secnewt.messages.chats.Message(2, "", 120_000, SampleChats.vera, images = listOf("content://mms/part/9")),
     )
 
     @Test
@@ -737,7 +737,7 @@ class ChatScreensTest {
                 ChatScreen(SampleChats.family, SampleChats.familyMessages, draft = "", onDraftChange = {}, onSend = {}, onBack = {}, time = SampleChats.time)
             }
         }
-        composeRule.onNodeWithContentDescription("Becca: Thank you both!", substring = true)
+        composeRule.onNodeWithContentDescription("Vera: Thank you both!", substring = true)
             .performTouchInput { longClick(androidx.compose.ui.geometry.Offset(80f, center.y)) }
         composeRule.onNodeWithText("Select text").performClick()
         composeRule.onNodeWithText("Hold a word", substring = true).assertIsDisplayed()
@@ -784,7 +784,7 @@ class ChatScreensTest {
     @Test
     fun settingsOnlyTheChosenReactionShowsItsHint() {
         settingsScreen()
-        composeRule.onNodeWithText("A quiet notification like \"Becca ❤️ your message\"", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("A quiet notification like \"Vera ❤️ your message\"", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithText("With sound, like any message", useUnmergedTree = true).assertDoesNotExist()
     }
 
@@ -813,10 +813,10 @@ class ChatScreensTest {
     fun groupDetailsWritesEachColorAndHidesDangerBehindMore() {
         composeRule.setContent { NewtTheme(darkTheme = true) { Details() } }
         composeRule.onNodeWithText("Yellow · (972) 555-0111", useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithText("Block Becca").assertDoesNotExist()
+        composeRule.onNodeWithText("Block Vera").assertDoesNotExist()
         composeRule.onNodeWithText("Remove from group").assertDoesNotExist()
-        openMore("Becca")
-        composeRule.onNodeWithText("Block Becca").assertExists()
+        openMore("Vera")
+        composeRule.onNodeWithText("Block Vera").assertExists()
         composeRule.onNodeWithText("Remove from group").assertExists()
     }
 
@@ -856,10 +856,10 @@ class ChatScreensTest {
 
     @Test
     fun aOneToOneChatHasNoSenderNames() {
-        val becca = SampleChats.becca
-        showChat(SampleChats.chats[0], listOf(io.github.secnewt.messages.chats.Message(1, "Can you grab milk?", 0, becca)))
+        val vera = SampleChats.vera
+        showChat(SampleChats.chats[0], listOf(io.github.secnewt.messages.chats.Message(1, "Can you grab milk?", 0, vera)))
         // Just the header: no name over the bubble.
-        composeRule.onAllNodesWithText("Becca", useUnmergedTree = true).assertCountEquals(1)
+        composeRule.onAllNodesWithText("Vera", useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test
@@ -898,7 +898,7 @@ class ChatScreensTest {
                 )
             }
         }
-        composeRule.onNodeWithContentDescription("Becca: Thank you both!", substring = true)
+        composeRule.onNodeWithContentDescription("Vera: Thank you both!", substring = true)
             .performTouchInput { longClick(androidx.compose.ui.geometry.Offset(80f, center.y)) }
         composeRule.onNodeWithText("Details").performClick()
         composeRule.waitForIdle()
@@ -937,7 +937,7 @@ class ChatScreensTest {
 
     @Test
     fun scrolledUpThereIsAWayBackToTheNewest() {
-        val many = (1..40).map { i -> io.github.secnewt.messages.chats.Message(i.toLong(), "Message $i", i * 600_000L, if (i % 2 == 0) SampleChats.becca else null) }
+        val many = (1..40).map { i -> io.github.secnewt.messages.chats.Message(i.toLong(), "Message $i", i * 600_000L, if (i % 2 == 0) SampleChats.vera else null) }
         composeRule.setContent {
             NewtTheme(darkTheme = true) {
                 ChatScreen(SampleChats.chats[0], many, draft = "", onDraftChange = {}, onSend = {}, onBack = {}, time = SampleChats.time)
@@ -952,11 +952,11 @@ class ChatScreensTest {
 
     private val media = listOf(
         io.github.secnewt.messages.chats.Message(
-            -20, "Look at the puppy", 10 * SampleChats.HOUR, SampleChats.becca,
+            -20, "Look at the puppy", 10 * SampleChats.HOUR, SampleChats.vera,
             files = listOf(io.github.secnewt.messages.chats.Attachment("content://test/video", "puppy.mp4", "video/mp4")),
         ),
         io.github.secnewt.messages.chats.Message(
-            -21, "", 11 * SampleChats.HOUR, SampleChats.becca,
+            -21, "", 11 * SampleChats.HOUR, SampleChats.vera,
             files = listOf(io.github.secnewt.messages.chats.Attachment("content://test/voice", "Audio Message.m4a", "audio/mp4")),
         ),
     )

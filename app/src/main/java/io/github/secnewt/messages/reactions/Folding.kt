@@ -10,8 +10,13 @@ import io.github.secnewt.messages.chats.Reaction
  */
 object Folding {
 
-    /** [oldestFirst] is every stored text in the chat. Returns the visible ones, oldest first. */
-    fun fold(oldestFirst: List<Message>): List<Message> {
+    /**
+     * [oldestFirst] is every stored text in the chat. Returns the visible ones, oldest first.
+     * With [keepOrphans] false, a reaction whose message isn't in [oldestFirst] is left out
+     * instead: for a chat's first quick load, where that message is usually just further back
+     * and the full load puts the emoji on it.
+     */
+    fun fold(oldestFirst: List<Message>, keepOrphans: Boolean = true): List<Message> {
         val shown = mutableListOf<Message>()
         for (message in oldestFirst) {
             val reaction = Reactions.parse(message.body)
@@ -21,7 +26,7 @@ object Folding {
             }
             val target = Reactions.target(reaction, shown.asReversed())
             if (target == null) {
-                if (!reaction.removed) shown += message.copy(body = orphanText(reaction))
+                if (!reaction.removed && keepOrphans) shown += message.copy(body = orphanText(reaction))
                 continue
             }
             val index = shown.indexOf(target)

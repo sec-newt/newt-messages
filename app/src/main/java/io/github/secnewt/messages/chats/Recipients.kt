@@ -7,7 +7,7 @@ data class ContactNumber(val name: String, val number: String, val label: String
 object Recipients {
 
     /**
-     * Contacts whose name has a word starting with [query] ("bec" finds "Becca Maples"),
+     * Contacts whose name has a word starting with [query] ("ver" finds "Vera Holt"),
      * or whose number contains its digits (3 or more). Best matches first, then A to Z.
      */
     fun search(contacts: List<ContactNumber>, query: String): List<ContactNumber> {
