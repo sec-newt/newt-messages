@@ -43,6 +43,7 @@ import io.github.secnewt.messages.ui.ChatScreen
 import io.github.secnewt.messages.ui.WelcomeScreen
 import io.github.secnewt.ui.NewtTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
 import java.util.Date
 
@@ -199,8 +200,13 @@ class MainActivity : ComponentActivity() {
     private fun Messages() {
         val store = messageStore
         var tab by rememberSaveable { mutableStateOf(ChatTab.PEOPLE) }
-        // Reloaded on leaving a chat too, so a draft left there shows in the list.
-        val chats by produceState(lastChats, version, openThread) {
+        // Reloaded on leaving a chat too, so a draft left there shows in the list. Not on opening
+        // one: the chat already has what it needs, and the reload would slow its messages down.
+        var leftChats by androidx.compose.runtime.remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            androidx.compose.runtime.snapshotFlow { openThread }.drop(1).collect { if (it == null) leftChats++ }
+        }
+        val chats by produceState(lastChats, version, leftChats) {
             value = withContext(Dispatchers.IO) { store.chats() }.also { lastChats = it }
         }
         val thread = openThread
@@ -328,6 +334,9 @@ class MainActivity : ComponentActivity() {
         // The newest messages first; "Show older messages" reaches further back, a page at a time.
         var reach by rememberSaveable(thread) { mutableIntStateOf(MessageStore.PAGE) }
         val page by produceState(MessageStore.Page(emptyList(), false), thread, version, reach) {
+            // Opening a chat: its newest few messages show straight away, then the rest of the
+            // page fills in above them. ("Show older" waits for the full page, so it's never early.)
+            if (value.messages.isEmpty()) value = withContext(Dispatchers.IO) { store.page(thread, MessageStore.FIRST).copy(hasOlder = false) }
             value = withContext(Dispatchers.IO) { store.page(thread, reach) }
         }
         val messages = page.messages

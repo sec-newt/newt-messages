@@ -477,6 +477,9 @@ class MessageStore(private val context: Context) {
         /** How many messages a chat shows at first, and how many more each "Show older messages" adds. */
         const val PAGE = 600
 
+        /** How many messages show first when a chat opens, while the rest of its page loads: more than a screenful. */
+        const val FIRST = 50
+
         /** MMS message type 130: a notice that a message is waiting at the carrier. */
         private const val PduHeadersNotification = 130
 
