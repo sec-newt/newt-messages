@@ -200,13 +200,16 @@ class MainActivity : ComponentActivity() {
     private fun Messages() {
         val store = messageStore
         var tab by rememberSaveable { mutableStateOf(ChatTab.PEOPLE) }
-        // Reloaded on leaving a chat too, so a draft left there shows in the list. Not on opening
-        // one: the chat already has what it needs, and the reload would slow its messages down.
-        var leftChats by androidx.compose.runtime.remember { mutableIntStateOf(0) }
+        // Reloaded on leaving a chat too, so a draft left there shows in the list, and on opening
+        // a chat the list doesn't have yet. Not on opening one it has: the chat already has what
+        // it needs, and the reload would slow its messages down.
+        var listReloads by androidx.compose.runtime.remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
-            androidx.compose.runtime.snapshotFlow { openThread }.drop(1).collect { if (it == null) leftChats++ }
+            androidx.compose.runtime.snapshotFlow { openThread }.drop(1).collect { opened ->
+                if (opened == null || lastChats.none { it.threadId == opened }) listReloads++
+            }
         }
-        val chats by produceState(lastChats, version, leftChats) {
+        val chats by produceState(lastChats, version, listReloads) {
             value = withContext(Dispatchers.IO) { store.chats() }.also { lastChats = it }
         }
         val thread = openThread
@@ -333,11 +336,16 @@ class MainActivity : ComponentActivity() {
         }
         // The newest messages first; "Show older messages" reaches further back, a page at a time.
         var reach by rememberSaveable(thread) { mutableIntStateOf(MessageStore.PAGE) }
-        val page by produceState(MessageStore.Page(emptyList(), false), thread, version, reach) {
-            // Opening a chat: its newest few messages show straight away, then the rest of the
-            // page fills in above them. ("Show older" waits for the full page, so it's never early.)
-            if (value.messages.isEmpty()) value = withContext(Dispatchers.IO) { store.page(thread, MessageStore.FIRST).copy(hasOlder = false) }
-            value = withContext(Dispatchers.IO) { store.page(thread, reach) }
+        // Opening a chat: its newest few messages show straight away, then the rest of the page
+        // fills in above them. ("Show older" waits for the full page, so it's never early.)
+        // Each chat starts empty, so going straight from one chat to another never shows the
+        // last chat's messages under the new one's name.
+        val page by androidx.compose.runtime.key(thread) {
+            val opened = androidx.compose.runtime.remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+            produceState(MessageStore.Page(emptyList(), false), version, reach) {
+                if (!opened.getAndSet(true)) value = withContext(Dispatchers.IO) { store.opening(thread) }
+                value = withContext(Dispatchers.IO) { store.page(thread, reach) }
+            }
         }
         val messages = page.messages
         LaunchedEffect(thread, version) {

@@ -67,6 +67,17 @@ class MessageStore(private val context: Context) {
         return Page(Folding.fold(all.takeLast(limit)), hasOlder)
     }
 
+    /**
+     * What a chat shows the moment it opens, while [page] loads the rest: the newest [FIRST]
+     * messages. A reaction to a message further back is left out until then, rather than
+     * showing on its own line and then jumping onto its message. A chat that fits in [FIRST]
+     * is all here, so it shows exactly as [page] will.
+     */
+    fun opening(threadId: Long): Page {
+        val newest = raw(threadId, FIRST)
+        return Page(Folding.fold(newest, keepOrphans = newest.size < FIRST), hasOlder = false)
+    }
+
     /** Every stored message (SMS and MMS), reactions included, oldest first. */
     fun raw(threadId: Long, limit: Int = 600): List<Message> =
         (rawSms(threadId, limit) + rawMms(threadId, limit)).sortedBy { it.timeMillis }.takeLast(limit)

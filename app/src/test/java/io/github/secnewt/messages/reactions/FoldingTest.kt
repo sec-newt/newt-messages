@@ -10,6 +10,7 @@ class FoldingTest {
 
     private val becca = Person("+19725550111", "Becca")
     private val sam = Person("+12145550122", "Sam")
+    private val riley = Person("+14695550133", "Riley")
     private var next = 0L
     private fun msg(body: String, from: Person? = null) = Message(++next, body, next * 1000, from)
 
@@ -18,6 +19,16 @@ class FoldingTest {
         val folded = Folding.fold(listOf(msg("Let's do lunch"), msg("Loved “Let's do lunch”", becca), msg("Noon?", becca)))
         assertEquals(listOf("Let's do lunch", "Noon?"), folded.map { it.body })
         assertEquals(listOf(Reaction("❤️", becca)), folded[0].reactions)
+    }
+
+    @Test
+    fun `a first quick load leaves out a reaction to a message further back`() {
+        val newest = listOf(msg("Loved “Let's do lunch”", riley), msg("Noon?", riley), msg("Works", sam))
+        assertEquals(listOf("Noon?", "Works"), Folding.fold(newest, keepOrphans = false).map { it.body })
+        // A reaction to a message that is there still folds onto it.
+        val folded = Folding.fold(newest + msg("Liked “Works”", riley), keepOrphans = false)
+        assertEquals(listOf("Noon?", "Works"), folded.map { it.body })
+        assertEquals(listOf(Reaction("👍", riley)), folded[1].reactions)
     }
 
     @Test
