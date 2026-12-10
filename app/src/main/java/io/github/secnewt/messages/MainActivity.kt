@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.secnewt.messages.chats.Attachments
 import io.github.secnewt.messages.chats.Chat
 import io.github.secnewt.messages.chats.ChatTab
 import io.github.secnewt.messages.chats.GroupNames
@@ -77,8 +78,10 @@ class MainActivity : ComponentActivity() {
     // A message that couldn't be sent, going back into its chat's message box.
     private data class Unsent(val thread: Long, val text: String, val attachments: List<io.github.secnewt.messages.chats.Attachment>)
     private var unsent by mutableStateOf<Unsent?>(null)
-    // Who an "sms:" link was for, so a brand-new chat (no messages yet) can still open.
+    // Who an "sms:" link was for, so a brand-new chat (no messages yet) can still open; and
+    // which chat that is, so those people and the link's words never show up in another chat.
     private var startPeople by mutableStateOf<List<String>>(emptyList())
+    private var startThread by mutableStateOf<Long?>(null)
     private val changes = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             version++
@@ -88,7 +91,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handle(intent)
+        // Android rebuilds the screen when dark mode or the text size changes, or after it closed
+        // the app to free memory: go back to where I was. The intent that first opened the app is
+        // only acted on the first time, so its chat or share doesn't come back on every rebuild.
+        if (savedInstanceState == null) handle(intent) else restore(savedInstanceState)
         contentResolver.registerContentObserver(Telephony.MmsSms.CONTENT_URI, true, changes)
         isDefault = isMessagingApp()
         setContent {
@@ -114,6 +120,32 @@ class MainActivity : ComponentActivity() {
         val wanted = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_PHONE_NUMBERS)
             .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (wanted.isNotEmpty()) requestPermissions(wanted.toTypedArray(), 1)
+    }
+
+    /** Which screen is showing and what's waiting to be sent, kept for when Android rebuilds the screen. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(STATE_THREAD, openThread ?: -1)
+        outState.putBoolean(STATE_DETAILS, showDetails)
+        outState.putBoolean(STATE_NEW_CHAT, newChat)
+        outState.putBoolean(STATE_SETTINGS, showSettings)
+        outState.putStringArrayList(STATE_PEOPLE, ArrayList(startPeople))
+        outState.putLong(STATE_PEOPLE_THREAD, startThread ?: -1)
+        outState.putString(STATE_START_DRAFT, startDraft)
+        outState.putStringArrayList(STATE_SHARED, ArrayList(Attachments.pack(shared)))
+        outState.putString(STATE_SHARED_TEXT, sharedText)
+    }
+
+    private fun restore(state: Bundle) {
+        openThread = state.getLong(STATE_THREAD, -1).takeIf { it >= 0 }
+        showDetails = state.getBoolean(STATE_DETAILS)
+        newChat = state.getBoolean(STATE_NEW_CHAT)
+        showSettings = state.getBoolean(STATE_SETTINGS)
+        startPeople = state.getStringArrayList(STATE_PEOPLE).orEmpty()
+        startThread = state.getLong(STATE_PEOPLE_THREAD, -1).takeIf { it >= 0 }
+        startDraft = state.getString(STATE_START_DRAFT).orEmpty()
+        shared = Attachments.unpack(state.getStringArrayList(STATE_SHARED).orEmpty())
+        sharedText = state.getString(STATE_SHARED_TEXT).orEmpty()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -150,6 +182,7 @@ class MainActivity : ComponentActivity() {
         if (!isMessagingApp()) return
         startPeople = address.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
         openThread = Telephony.Threads.getOrCreateThreadId(this, startPeople.toSet())
+        startThread = openThread
         startDraft = intent.getStringExtra("sms_body") ?: intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
     }
 
@@ -214,7 +247,7 @@ class MainActivity : ComponentActivity() {
         }
         val thread = openThread
         val chat = chats.firstOrNull { it.threadId == thread }
-            ?: thread?.takeIf { startPeople.isNotEmpty() }?.let {
+            ?: thread?.takeIf { it == startThread && startPeople.isNotEmpty() }?.let {
                 val people = startPeople.map(store::person)
                 Chat(
                     it, people, "", System.currentTimeMillis(), name = GroupNames(this).name(it),
@@ -301,13 +334,20 @@ class MainActivity : ComponentActivity() {
         val drafts = io.github.secnewt.messages.chats.Drafts(this)
         // Words from an "sms:" link win over an old draft; otherwise pick up where I left off.
         // A share's words go in too, after anything already typed.
-        var draft by rememberSaveable(thread) {
-            val typed = startDraft.ifEmpty { drafts.draft(thread).orEmpty() }
-            mutableStateOf(listOf(typed, sharedText).filter { it.isNotBlank() }.joinToString(" "))
+        // key(thread): what Android saved for one chat is only ever put back in that chat. Without
+        // it, the first chat opened after a rebuild would take whatever the last one had saved.
+        var draft by androidx.compose.runtime.key(thread) {
+            rememberSaveable {
+                val typed = startDraft.takeIf { thread == startThread }.orEmpty().ifEmpty { drafts.draft(thread).orEmpty() }
+                mutableStateOf(listOf(typed, sharedText).filter { it.isNotBlank() }.joinToString(" "))
+            }
         }
         // Things to send with the words. Pictures come from Android's photo picker, files from
         // its file picker, photos from the camera app: none of them needs a permission here.
-        var attachments by androidx.compose.runtime.remember(thread) { mutableStateOf(shared) }
+        // Kept when Android rebuilds the screen: its permission to read them lasts as long as the app stays open.
+        var attachments by androidx.compose.runtime.key(thread) {
+            rememberSaveable(stateSaver = Attachments.saver) { mutableStateOf(shared) }
+        }
         // What was shared now sits in this chat, ready to send; it doesn't follow me to the next one.
         LaunchedEffect(thread) {
             shared = emptyList()
@@ -319,7 +359,8 @@ class MainActivity : ComponentActivity() {
         }
         val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { add(it, "image/jpeg", "photo") }
         val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { add(it, "application/octet-stream", "file") }
-        var cameraTarget by androidx.compose.runtime.remember { mutableStateOf<Uri?>(null) }
+        // Saved, since the phone often turns while the camera app is open.
+        var cameraTarget by rememberSaveable { mutableStateOf<Uri?>(null) }
         val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
             if (taken) cameraTarget?.let { attachments = attachments + io.github.secnewt.messages.chats.Attachment(it.toString(), "photo.jpg", "image/jpeg") }
         }
@@ -335,7 +376,7 @@ class MainActivity : ComponentActivity() {
             attachments = back.attachments + attachments
         }
         // The newest messages first; "Show older messages" reaches further back, a page at a time.
-        var reach by rememberSaveable(thread) { mutableIntStateOf(MessageStore.PAGE) }
+        var reach by androidx.compose.runtime.key(thread) { rememberSaveable { mutableIntStateOf(MessageStore.PAGE) } }
         // Opening a chat: its newest few messages show straight away, then the rest of the page
         // fills in above them. ("Show older" waits for the full page, so it's never early.)
         // Each chat starts empty, so going straight from one chat to another never shows the
@@ -517,13 +558,15 @@ class MainActivity : ComponentActivity() {
      * Sends from the chat screen. If it can't even start (too big, a file that can't be read),
      * the words and attachments go back in that chat's message box.
      */
-    private fun send(chat: Chat, text: String, attachments: List<io.github.secnewt.messages.chats.Attachment> = emptyList()) {
+    @androidx.annotation.VisibleForTesting
+    internal fun send(chat: Chat, text: String, attachments: List<io.github.secnewt.messages.chats.Attachment> = emptyList()) {
         // Making a video small enough can take a little while; say so rather than seem stuck.
         if (attachments.any { it.type.startsWith("video/") }) complain("Getting the video ready to send…")
         val problem = Outgoing.send(this, chat.people.map { it.address }, text, attachments) ?: return
         complain(problem)
         runOnUiThread {
-            if (openThread == chat.threadId) {
+            // Not on a screen Android has since rebuilt: nothing there would ever show them again.
+            if (openThread == chat.threadId && !isDestroyed) {
                 unsent = Unsent(chat.threadId, text, attachments)
             } else {
                 // Left the chat already: keep the words as its draft (attachments can't be kept).
@@ -598,6 +641,7 @@ class MainActivity : ComponentActivity() {
         // A group that changed members keeps its name, unless the new group already has one.
         if (carryName != null && people.size > 1 && GroupNames(this).name(thread) == null) GroupNames(this).rename(thread, carryName)
         startPeople = people
+        startThread = thread
         startDraft = ""
         showDetails = false
         openThread = thread
@@ -673,5 +717,14 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_THREAD = "thread"
+        private const val STATE_THREAD = "open_thread"
+        private const val STATE_DETAILS = "show_details"
+        private const val STATE_NEW_CHAT = "new_chat"
+        private const val STATE_SETTINGS = "show_settings"
+        private const val STATE_PEOPLE = "start_people"
+        private const val STATE_PEOPLE_THREAD = "start_people_thread"
+        private const val STATE_START_DRAFT = "start_draft"
+        private const val STATE_SHARED = "shared"
+        private const val STATE_SHARED_TEXT = "shared_text"
     }
 }

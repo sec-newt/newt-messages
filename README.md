@@ -24,6 +24,8 @@ Obtainium from this repository's Releases page.
   many new messages came in ("3 new"); tap it to jump back down.
 - **Attaching:** tap **+**. What's attached shows as small pictures above the message
   box. Tap the **✕** on one to take just that one off.
+- **Turning the phone:** if the screen turns sideways, you stay where you were: the same
+  chat, at the same spot, with what you typed or attached still there.
 
 ### Lists and details
 
