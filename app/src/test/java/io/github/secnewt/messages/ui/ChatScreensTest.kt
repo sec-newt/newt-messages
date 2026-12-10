@@ -75,6 +75,11 @@ class ChatScreensTest {
         ChatScreen(SampleChats.family, SampleChats.familyMessages, draft = "", onDraftChange = {}, onSend = {}, onBack = {}, time = SampleChats.time, now = SampleChats.NOW)
     }
 
+    /** Black ICE: the colors Newt Home shares with `ice on`. */
+    @Test fun peopleIce() = composeRule.newtScreenshot("chats-people-ice", dark = true, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }, content = list(ChatTab.PEOPLE))
+    @Test fun groupChatIce() = composeRule.newtScreenshot("chat-group-ice", dark = true, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }, content = family)
+    @Test fun groupChatIceLargeText() = composeRule.newtScreenshot("chat-group-ice-200pct", dark = true, fontScale = 2f, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }, content = family)
+
     @Test fun groupChatDark() = composeRule.newtScreenshot("chat-group-dark", dark = true, content = family)
     @Test fun groupChatLight() = composeRule.newtScreenshot("chat-group-light", dark = false, content = family)
     @Test fun groupChatLargeText() = composeRule.newtScreenshot("chat-group-200pct", dark = false, fontScale = 2f, content = family)
