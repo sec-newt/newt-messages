@@ -56,10 +56,14 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Newt">
 
+        <!-- configChanges: turning the phone (or folding it, or plugging in a keyboard) re-lays-out
+             the screen in place instead of rebuilding it, so the chat, its scroll position and
+             anything half-typed stay exactly as they were. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

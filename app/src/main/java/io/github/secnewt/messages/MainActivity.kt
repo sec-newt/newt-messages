@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.secnewt.messages.chats.Attachments
 import io.github.secnewt.messages.chats.Chat
 import io.github.secnewt.messages.chats.ChatTab
 import io.github.secnewt.messages.chats.GroupNames
@@ -88,7 +89,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handle(intent)
+        // Android rebuilds the screen when dark mode or the text size changes, or after it closed
+        // the app to free memory: go back to where I was. The intent that first opened the app is
+        // only acted on the first time, so its chat or share doesn't come back on every rebuild.
+        if (savedInstanceState == null) handle(intent) else restore(savedInstanceState)
         contentResolver.registerContentObserver(Telephony.MmsSms.CONTENT_URI, true, changes)
         isDefault = isMessagingApp()
         setContent {
@@ -114,6 +118,28 @@ class MainActivity : ComponentActivity() {
         val wanted = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_PHONE_NUMBERS)
             .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (wanted.isNotEmpty()) requestPermissions(wanted.toTypedArray(), 1)
+    }
+
+    /** Which screen is showing and what's waiting to be sent, kept for when Android rebuilds the screen. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(STATE_THREAD, openThread ?: -1)
+        outState.putBoolean(STATE_DETAILS, showDetails)
+        outState.putBoolean(STATE_NEW_CHAT, newChat)
+        outState.putBoolean(STATE_SETTINGS, showSettings)
+        outState.putStringArrayList(STATE_PEOPLE, ArrayList(startPeople))
+        outState.putStringArrayList(STATE_SHARED, ArrayList(Attachments.pack(shared)))
+        outState.putString(STATE_SHARED_TEXT, sharedText)
+    }
+
+    private fun restore(state: Bundle) {
+        openThread = state.getLong(STATE_THREAD, -1).takeIf { it >= 0 }
+        showDetails = state.getBoolean(STATE_DETAILS)
+        newChat = state.getBoolean(STATE_NEW_CHAT)
+        showSettings = state.getBoolean(STATE_SETTINGS)
+        startPeople = state.getStringArrayList(STATE_PEOPLE).orEmpty()
+        shared = Attachments.unpack(state.getStringArrayList(STATE_SHARED).orEmpty())
+        sharedText = state.getString(STATE_SHARED_TEXT).orEmpty()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -307,7 +333,8 @@ class MainActivity : ComponentActivity() {
         }
         // Things to send with the words. Pictures come from Android's photo picker, files from
         // its file picker, photos from the camera app: none of them needs a permission here.
-        var attachments by androidx.compose.runtime.remember(thread) { mutableStateOf(shared) }
+        // Kept when Android rebuilds the screen: its permission to read them lasts as long as the app stays open.
+        var attachments by rememberSaveable(thread, stateSaver = Attachments.saver) { mutableStateOf(shared) }
         // What was shared now sits in this chat, ready to send; it doesn't follow me to the next one.
         LaunchedEffect(thread) {
             shared = emptyList()
@@ -319,7 +346,8 @@ class MainActivity : ComponentActivity() {
         }
         val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { add(it, "image/jpeg", "photo") }
         val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { add(it, "application/octet-stream", "file") }
-        var cameraTarget by androidx.compose.runtime.remember { mutableStateOf<Uri?>(null) }
+        // Saved, since the phone often turns while the camera app is open.
+        var cameraTarget by rememberSaveable { mutableStateOf<Uri?>(null) }
         val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
             if (taken) cameraTarget?.let { attachments = attachments + io.github.secnewt.messages.chats.Attachment(it.toString(), "photo.jpg", "image/jpeg") }
         }
@@ -673,5 +701,12 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_THREAD = "thread"
+        private const val STATE_THREAD = "open_thread"
+        private const val STATE_DETAILS = "show_details"
+        private const val STATE_NEW_CHAT = "new_chat"
+        private const val STATE_SETTINGS = "show_settings"
+        private const val STATE_PEOPLE = "start_people"
+        private const val STATE_SHARED = "shared"
+        private const val STATE_SHARED_TEXT = "shared_text"
     }
 }
