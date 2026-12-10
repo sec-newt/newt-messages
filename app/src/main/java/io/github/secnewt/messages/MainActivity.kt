@@ -78,8 +78,10 @@ class MainActivity : ComponentActivity() {
     // A message that couldn't be sent, going back into its chat's message box.
     private data class Unsent(val thread: Long, val text: String, val attachments: List<io.github.secnewt.messages.chats.Attachment>)
     private var unsent by mutableStateOf<Unsent?>(null)
-    // Who an "sms:" link was for, so a brand-new chat (no messages yet) can still open.
+    // Who an "sms:" link was for, so a brand-new chat (no messages yet) can still open; and
+    // which chat that is, so those people and the link's words never show up in another chat.
     private var startPeople by mutableStateOf<List<String>>(emptyList())
+    private var startThread by mutableStateOf<Long?>(null)
     private val changes = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             version++
@@ -128,6 +130,7 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean(STATE_NEW_CHAT, newChat)
         outState.putBoolean(STATE_SETTINGS, showSettings)
         outState.putStringArrayList(STATE_PEOPLE, ArrayList(startPeople))
+        outState.putLong(STATE_PEOPLE_THREAD, startThread ?: -1)
         outState.putStringArrayList(STATE_SHARED, ArrayList(Attachments.pack(shared)))
         outState.putString(STATE_SHARED_TEXT, sharedText)
     }
@@ -138,6 +141,7 @@ class MainActivity : ComponentActivity() {
         newChat = state.getBoolean(STATE_NEW_CHAT)
         showSettings = state.getBoolean(STATE_SETTINGS)
         startPeople = state.getStringArrayList(STATE_PEOPLE).orEmpty()
+        startThread = state.getLong(STATE_PEOPLE_THREAD, -1).takeIf { it >= 0 }
         shared = Attachments.unpack(state.getStringArrayList(STATE_SHARED).orEmpty())
         sharedText = state.getString(STATE_SHARED_TEXT).orEmpty()
     }
@@ -176,6 +180,7 @@ class MainActivity : ComponentActivity() {
         if (!isMessagingApp()) return
         startPeople = address.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
         openThread = Telephony.Threads.getOrCreateThreadId(this, startPeople.toSet())
+        startThread = openThread
         startDraft = intent.getStringExtra("sms_body") ?: intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
     }
 
@@ -240,7 +245,7 @@ class MainActivity : ComponentActivity() {
         }
         val thread = openThread
         val chat = chats.firstOrNull { it.threadId == thread }
-            ?: thread?.takeIf { startPeople.isNotEmpty() }?.let {
+            ?: thread?.takeIf { it == startThread && startPeople.isNotEmpty() }?.let {
                 val people = startPeople.map(store::person)
                 Chat(
                     it, people, "", System.currentTimeMillis(), name = GroupNames(this).name(it),
@@ -328,7 +333,7 @@ class MainActivity : ComponentActivity() {
         // Words from an "sms:" link win over an old draft; otherwise pick up where I left off.
         // A share's words go in too, after anything already typed.
         var draft by rememberSaveable(thread) {
-            val typed = startDraft.ifEmpty { drafts.draft(thread).orEmpty() }
+            val typed = startDraft.takeIf { thread == startThread }.orEmpty().ifEmpty { drafts.draft(thread).orEmpty() }
             mutableStateOf(listOf(typed, sharedText).filter { it.isNotBlank() }.joinToString(" "))
         }
         // Things to send with the words. Pictures come from Android's photo picker, files from
@@ -551,7 +556,8 @@ class MainActivity : ComponentActivity() {
         val problem = Outgoing.send(this, chat.people.map { it.address }, text, attachments) ?: return
         complain(problem)
         runOnUiThread {
-            if (openThread == chat.threadId) {
+            // Not on a screen Android has since rebuilt: nothing there would ever show them again.
+            if (openThread == chat.threadId && !isDestroyed) {
                 unsent = Unsent(chat.threadId, text, attachments)
             } else {
                 // Left the chat already: keep the words as its draft (attachments can't be kept).
@@ -626,6 +632,7 @@ class MainActivity : ComponentActivity() {
         // A group that changed members keeps its name, unless the new group already has one.
         if (carryName != null && people.size > 1 && GroupNames(this).name(thread) == null) GroupNames(this).rename(thread, carryName)
         startPeople = people
+        startThread = thread
         startDraft = ""
         showDetails = false
         openThread = thread
@@ -706,6 +713,7 @@ class MainActivity : ComponentActivity() {
         private const val STATE_NEW_CHAT = "new_chat"
         private const val STATE_SETTINGS = "show_settings"
         private const val STATE_PEOPLE = "start_people"
+        private const val STATE_PEOPLE_THREAD = "start_people_thread"
         private const val STATE_SHARED = "shared"
         private const val STATE_SHARED_TEXT = "shared_text"
     }

@@ -30,8 +30,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Android rebuilds the screen when the phone turns (and when dark mode or the text size
- * changes). Whatever was showing must still be showing afterwards.
+ * Turning the phone must not rebuild the screen at all. Android still rebuilds it when dark
+ * mode or the text size changes, or after closing the app to free memory; whatever was
+ * showing must still be showing afterwards, and nothing may land in the wrong chat.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -45,6 +46,8 @@ class RotationTest {
 
     /** A text link from another app: opens the chat with this (made-up) number. */
     private val link = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:2145550100"), app, MainActivity::class.java)
+        .putExtra("sms_body", "On my way")
+    private val otherTitle = "(469) 555-0175"
     private val chatTitle = "(214) 555-0100"
 
     @Before
@@ -59,7 +62,44 @@ class RotationTest {
     /** A chat is open: its message box is on screen. */
     private fun inChat() = composeRule.onAllNodesWithText("Message").fetchSemanticsNodes().isNotEmpty()
 
-    private val chatRow get() = composeRule.onAllNodes(hasContentDescription(chatTitle, substring = true) and hasClickAction())
+    private fun row(title: String) = composeRule.onAllNodes(hasContentDescription(title, substring = true) and hasClickAction())
+    private val chatRow get() = row(chatTitle)
+    private fun showing(text: String) = composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun turningThePhoneDoesNotRebuildTheScreen() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val before = controller.get()
+        val sideways = android.content.res.Configuration(before.resources.configuration).apply {
+            orientation = android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            screenWidthDp = before.resources.configuration.screenHeightDp
+            screenHeightDp = before.resources.configuration.screenWidthDp
+        }
+
+        controller.configurationChange(sideways)
+
+        check(!before.isDestroyed) { "Turning the phone rebuilt the screen" }
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun aLinksPeopleAndWordsNeverShowInAnotherChat() {
+        ActivityScenario.launch<MainActivity>(link).use { scenario ->
+            composeRule.waitUntil(5_000) { inChat() && showing("On my way") }
+            composeRule.onNodeWithContentDescription("Back").performClick()
+            composeRule.waitUntil(5_000) { row(otherTitle).fetchSemanticsNodes().isNotEmpty() }
+            row(otherTitle).onFirst().performClick()
+            composeRule.waitUntil(5_000) { inChat() }
+            check(!showing("On my way")) { "The link's words went into another chat's message box" }
+
+            scenario.recreate()
+
+            // Rebuilt with the other chat open: it must come back as itself, not as the link's person.
+            composeRule.waitUntil(5_000) { inChat() }
+            check(showing(otherTitle) && !showing(chatTitle)) { "The chat came back under the wrong name" }
+            check(!showing("On my way")) { "The link's words went into another chat's message box" }
+        }
+    }
 
     @Test
     fun theOpenChatStaysOpenWhenThePhoneTurns() {
@@ -89,16 +129,20 @@ class RotationTest {
         }
     }
 
-    /** A message store with one chat in it (number 42, with the made-up number above) and no messages. */
+    /** A message store with two chats in it (42 and 43, with the made-up numbers above) and no messages. */
     class OneChatStore : ContentProvider() {
         override fun onCreate() = true
 
         override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor =
             when (uri.lastPathSegment) {
                 "threadID" -> MatrixCursor(arrayOf("_id")).apply { addRow(arrayOf(42L)) }
-                "canonical-addresses" -> MatrixCursor(arrayOf("_id", "address")).apply { addRow(arrayOf<Any>(1L, "2145550100")) }
+                "canonical-addresses" -> MatrixCursor(arrayOf("_id", "address")).apply { 
+                    addRow(arrayOf<Any>(1L, "2145550100"))
+                    addRow(arrayOf<Any>(2L, "4695550175"))
+                }
                 "conversations" -> MatrixCursor(arrayOf("_id", "date", "recipient_ids", "snippet")).apply {
                     addRow(arrayOf<Any>(42L, 1_700_000_000_000L, "1", "See you at six"))
+                    addRow(arrayOf<Any>(43L, 1_600_000_000_000L, "2", "Thanks"))
                 }
                 else -> MatrixCursor(projection ?: arrayOf("_id"))
             }
