@@ -59,6 +59,10 @@ Obtainium from this repository's Releases page.
 - **Sign-in codes:** a **Copy 482913** button sits right on the message. The copy is kept
   private and cleared from the clipboard after 2 minutes.
 
+- **Black ICE colors:** follows Newt Home. Type `ice on` at Newt Home's prompt and this app
+  uses the same neon cyan-on-black colors in dark mode; `ice off` goes back to Tokyo Night.
+  Light mode stays as it is.
+
 ### Settings
 
 - **On the lock screen:** *Show messages*, *Hide what they say* (just who it's from), or
