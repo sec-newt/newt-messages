@@ -12,6 +12,8 @@ import android.net.Uri
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -65,6 +67,63 @@ class RotationTest {
     private fun row(title: String) = composeRule.onAllNodes(hasContentDescription(title, substring = true) and hasClickAction())
     private val chatRow get() = row(chatTitle)
     private fun showing(text: String) = composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    @org.junit.After
+    fun tearDown() {
+        OneChatStore.hold?.countDown()
+        OneChatStore.hold = null
+    }
+
+    @Test
+    fun whatWasTypedInOneChatIsNeverPutBackInAnother() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        composeRule.waitUntil(5_000) { row(otherTitle).fetchSemanticsNodes().isNotEmpty() }
+        row(otherTitle).onFirst().performClick()
+        composeRule.waitUntil(5_000) { inChat() }
+        composeRule.onNode(hasSetTextAction()).performTextInput("Running late")
+        composeRule.waitUntil(5_000) { showing("Running late") }
+
+        // The rebuilt screen is still loading its chats when a link opens a different chat.
+        OneChatStore.hold = java.util.concurrent.CountDownLatch(1)
+        controller.recreate()
+        controller.newIntent(link)
+
+        composeRule.waitUntil(5_000) { inChat() && showing("On my way") }
+        check(showing(chatTitle)) { "The link's chat didn't open" }
+        check(!showing("Running late")) { "Words typed in one chat were put back in another" }
+        OneChatStore.hold?.countDown()
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun aLinksWordsAreStillThereAfterARebuild() {
+        ActivityScenario.launch<MainActivity>(link).use { scenario ->
+            composeRule.waitUntil(5_000) { inChat() && showing("On my way") }
+            composeRule.onNodeWithContentDescription("Back").performClick()
+            composeRule.waitUntil(5_000) { chatRow.fetchSemanticsNodes().isNotEmpty() }
+
+            scenario.recreate()
+
+            composeRule.waitUntil(5_000) { chatRow.fetchSemanticsNodes().isNotEmpty() }
+            chatRow.onFirst().performClick()
+            composeRule.waitUntil(5_000) { inChat() && showing("On my way") }
+        }
+    }
+
+    @Test
+    fun aSendThatFailsAfterARebuildKeepsItsWordsAsTheChatsDraft() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java, link).setup()
+        val old = controller.get()
+        val chat = io.github.secnewt.messages.chats.Chat(42, listOf(io.github.secnewt.messages.chats.Person("2145550100")), "", 0)
+        val unreadable = io.github.secnewt.messages.chats.Attachment("content://nowhere.example/1", "notes.pdf", "application/pdf")
+        // Android has thrown the old screen away by the time the send gives up.
+        controller.pause().stop().destroy()
+
+        old.send(chat, "Running late", listOf(unreadable))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        org.junit.Assert.assertEquals("Running late", io.github.secnewt.messages.chats.Drafts(app).draft(42))
+    }
 
     @Test
     fun turningThePhoneDoesNotRebuildTheScreen() {
@@ -133,7 +192,13 @@ class RotationTest {
     class OneChatStore : ContentProvider() {
         override fun onCreate() = true
 
-        override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor =
+        override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor {
+            // A slow phone: the chat list doesn't come back until the test lets it.
+            if (uri.lastPathSegment == "conversations") hold?.await(10, java.util.concurrent.TimeUnit.SECONDS)
+            return rows(uri, projection)
+        }
+
+        private fun rows(uri: Uri, projection: Array<String>?): Cursor =
             when (uri.lastPathSegment) {
                 "threadID" -> MatrixCursor(arrayOf("_id")).apply { addRow(arrayOf(42L)) }
                 "canonical-addresses" -> MatrixCursor(arrayOf("_id", "address")).apply { 
@@ -146,6 +211,10 @@ class RotationTest {
                 }
                 else -> MatrixCursor(projection ?: arrayOf("_id"))
             }
+
+        companion object {
+            @Volatile var hold: java.util.concurrent.CountDownLatch? = null
+        }
 
         override fun getType(uri: Uri): String? = null
         override fun insert(uri: Uri, values: ContentValues?): Uri? = null
