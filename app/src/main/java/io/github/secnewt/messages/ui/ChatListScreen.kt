@@ -148,12 +148,11 @@ fun ChatListScreen(
         bottomBar = { ChatTabBar(chats, tab, onTab) },
         floatingActionButton = {
             if (onNewChat != null && !selecting) {
-                androidx.compose.material3.ExtendedFloatingActionButton(
+                // A plain + is clear enough on its own, and it covers far less of the list.
+                androidx.compose.material3.FloatingActionButton(
                     onClick = onNewChat,
-                    modifier = Modifier.semantics { contentDescription = "New message" },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("New message", style = MaterialTheme.typography.titleMedium) },
-                )
+                    modifier = Modifier.size(72.dp),
+                ) { Icon(Icons.Filled.Add, contentDescription = "New message", modifier = Modifier.size(36.dp)) }
             }
         },
     ) { padding ->
@@ -633,7 +632,7 @@ private fun ShareBanner(label: String, onCancel: () -> Unit) {
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            Text("Tap a chat, or New message", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text("Tap a chat, or + for a new message", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
         androidx.compose.material3.TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
             Text("Cancel", style = MaterialTheme.typography.titleMedium)

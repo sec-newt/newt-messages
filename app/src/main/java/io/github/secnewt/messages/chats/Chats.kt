@@ -126,6 +126,17 @@ data class Chat(
     val isGroup: Boolean get() = people.size > 1
     val title: String get() = name ?: people.joinToString(", ") { it.shownName }
 
+    /**
+     * The title for the top of the chat: an unnamed group of more than three shows two people
+     * (saved contacts before bare numbers) and how many more, so a big group can't fill the
+     * screen. Everyone is still listed under Group details.
+     */
+    val shortTitle: String get() {
+        if (name != null || people.size <= 3) return title
+        val first = people.sortedBy { it.name == null }.take(2)
+        return first.joinToString(", ") { it.shownName } + " + ${people.size - 2} more"
+    }
+
     /** Someone's color in this chat (someone no longer in it gets the color their name picks). */
     fun hue(person: Person): PersonHue = colors[ChatColors.key(person.address)] ?: PersonHue.fromName(person.colorName)
 }

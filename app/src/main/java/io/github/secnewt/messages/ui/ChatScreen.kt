@@ -241,7 +241,7 @@ fun ChatScreen(
             } else {
             // ← the chat's name, then two plain icons: Find and the chat's details. At large text
             // the name wraps instead of pushing the icons off screen.
-            TopBar(chat.title, onBack) {
+            TopBar(chat.shortTitle, onBack) {
                 BarAction(Icons.Filled.Search, "Find in this chat") { finding = true }
                 if (onDetails != null) BarAction(Icons.Filled.Info, if (chat.isGroup) "Group details" else "Chat details", onClick = onDetails)
             }
