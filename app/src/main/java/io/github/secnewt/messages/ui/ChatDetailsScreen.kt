@@ -40,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -83,7 +82,6 @@ import androidx.compose.ui.unit.dp
 import io.github.secnewt.messages.chats.Chat
 import io.github.secnewt.messages.chats.Person
 import io.github.secnewt.messages.chats.PersonHue
-import io.github.secnewt.ui.ScreenHeader
 import io.github.secnewt.ui.neonFieldColors
 
 /**
@@ -109,6 +107,8 @@ fun ChatDetailsScreen(
     onDelete: () -> Unit,
     onPin: (Boolean) -> Unit = {},
     onMute: (Boolean) -> Unit = {},
+    /** Archive the chat (out of the tabs until someone writes), or bring it back. */
+    onArchive: (Boolean) -> Unit = {},
     /** Android's page for this chat's notifications (priority, its own sound). */
     onNotificationSettings: (() -> Unit)? = null,
     isBlocked: (Person) -> Boolean = { false },
@@ -160,6 +160,7 @@ fun ChatDetailsScreen(
             onAdd = { number -> adding = false; onNewMembers(chat.people.map { it.address } + number) },
             onPickContact = onPickContact,
             onCancel = { adding = false },
+            isGroup = chat.isGroup,
         )
     }
     removing?.let { address ->
@@ -188,7 +189,13 @@ fun ChatDetailsScreen(
         )
     }
 
-    Scaffold(topBar = { Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) { ScreenHeader(if (chat.isGroup) "Group details" else "Chat details", onBack) } }) { padding ->
+    // ← title, then ✏ Rename (groups) and 🗑 Delete as plain icons; Add someone is the one main button.
+    Scaffold(topBar = {
+        TopBar(if (chat.isGroup) "Group details" else "Chat details", onBack) {
+            if (chat.isGroup) BarAction(Icons.Filled.Edit, "Rename group") { renaming = true }
+            BarAction(Icons.Filled.Delete, "Delete this chat", tint = MaterialTheme.colorScheme.error) { deleting = true }
+        }
+    }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -196,7 +203,7 @@ fun ChatDetailsScreen(
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                         if (chat.isGroup) {
                             Text(chat.name ?: "No name yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         }
@@ -207,7 +214,6 @@ fun ChatDetailsScreen(
                             modifier = Modifier.semantics { heading() },
                         )
                     }
-                    if (chat.isGroup) NewtButton("Rename", onClick = { renaming = true }, icon = Icons.Filled.Edit)
                 }
             }
             items(chat.people, key = { it.address }) { person ->
@@ -231,6 +237,7 @@ fun ChatDetailsScreen(
                 NewtSettingsCard("This chat", icon = Icons.Filled.Settings) {
                     NewtSwitchRow("Pin to top", chat.pinned, onPin, hint = "At the top of its tab")
                     NewtSwitchRow("Mute this chat", chat.muted, onMute, hint = "Messages still arrive")
+                    NewtSwitchRow("Archive", chat.archived, onArchive, hint = "Out of the list until someone writes")
                     if (onNotificationSettings != null) {
                         io.github.secnewt.ui.NewtValueRow(
                             "Sound and alerts", null, onClick = onNotificationSettings,
@@ -245,24 +252,6 @@ fun ChatDetailsScreen(
                     onClick = { adding = true },
                     icon = Icons.Filled.Add,
                     modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (chat.isGroup) {
-                item {
-                    Text(
-                        "Adding or removing someone starts a new group; this chat stays as it is.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            item {
-                NewtPrimaryButton(
-                    "Delete this chat",
-                    onClick = { deleting = true },
-                    icon = Icons.Filled.Delete,
-                    tone = NewtTone.Danger,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
         }
@@ -397,13 +386,18 @@ private fun Toggle(title: String, explanation: String, on: Boolean, onChange: (B
 
 /** Type a number, or choose one from contacts. */
 @Composable
-private fun AddPersonDialog(onAdd: (String) -> Unit, onPickContact: ((String) -> Unit) -> Unit, onCancel: () -> Unit) {
+private fun AddPersonDialog(onAdd: (String) -> Unit, onPickContact: ((String) -> Unit) -> Unit, onCancel: () -> Unit, isGroup: Boolean = true) {
     var number by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text("Add someone") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Said here, where it matters, rather than on the details screen all the time.
+                Text(
+                    if (isGroup) "This starts a new group with them added; this chat stays as it is." else "This starts a group with the two of you and them.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
                 OutlinedTextField(
                     value = number,
                     onValueChange = { number = it },

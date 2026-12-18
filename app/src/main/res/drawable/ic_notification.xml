@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification icon: the app icon's speech bubble, filling the 24dp space Android
+     gives it. (The launcher's monochrome icon is padded for the round mask, so in the
+     status bar it came out about a third of this size.) Same path as ic_launcher_monochrome. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:scaleX="1.1" android:scaleY="1.1" android:translateX="-70.5" android:translateY="-71.3">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+            android:pathData="M68,67 L82,67 Q85,67 85,70 L85,77 Q85,80 82,80 L74.5,80 L68.5,84.5 L69.5,80 L68,80 Q65,80 65,77 L65,70 Q65,67 68,67 Z M68.6,73.5 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0 Z M73.4,73.5 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0 Z M78.2,73.5 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0 Z" />
+    </group>
+</vector>

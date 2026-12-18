@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontWeight
@@ -185,6 +186,7 @@ fun ChatScreen(
             onSelect = { acting = null; selecting = message },
             onForward = onForward?.let { forward -> { acting = null; forward(message) } },
             onDetails = if (loadDetails != null) ({ acting = null; detailsOf = message }) else null,
+            sent = "${message.from?.shownName ?: "You"}, ${time(message.timeMillis)}",
             onDelete = deleteWithUndo?.let { delete -> { acting = null; delete(message) } },
             onDismiss = { acting = null },
         )
@@ -236,43 +238,11 @@ fun ChatScreen(
                     onClose = { finding = false; findQuery = "" },
                 )
             } else {
-            // The screen draws under the status bar, so the top bar steps down below it. At large
-            // text the title gets a line of its own, so it's never squeezed by the buttons.
-            val roomy = androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f
-            val extras: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-                if (chat.isGroup) {
-                    Text(
-                        "${chat.people.size} people",
-                        fontFamily = io.github.secnewt.ui.NewtFonts.Mono,
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
-                }
-                // Worded, not just a magnifying glass.
-                androidx.compose.material3.TextButton(
-                    onClick = { finding = true },
-                    modifier = Modifier.heightIn(min = 56.dp).semantics { contentDescription = "Find in this chat" },
-                ) {
-                    Icon(Icons.Filled.Search, contentDescription = null)
-                    Text("Find", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
-                }
-                if (onDetails != null) {
-                    androidx.compose.material3.IconButton(onClick = onDetails, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.Filled.Info, contentDescription = if (chat.isGroup) "Group details" else "Chat details")
-                    }
-                }
-            }
-            if (roomy) {
-                Row(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { ScreenHeader(chat.title, onBack) }
-                    extras()
-                }
-            } else {
-                Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    ScreenHeader(chat.title, onBack)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) { extras() }
-                }
+            // ← the chat's name, then two plain icons: Find and the chat's details. At large text
+            // the name wraps instead of pushing the icons off screen.
+            TopBar(chat.title, onBack) {
+                BarAction(Icons.Filled.Search, "Find in this chat") { finding = true }
+                if (onDetails != null) BarAction(Icons.Filled.Info, if (chat.isGroup) "Group details" else "Chat details", onClick = onDetails)
             }
             }
         },
@@ -331,6 +301,10 @@ fun ChatScreen(
         // Worked out again only when the messages or the day change, not on every keystroke.
         val today = clock / 3_600_000 // the hour is enough to notice midnight
         val places = androidx.compose.runtime.remember(messages, today) { io.github.secnewt.messages.chats.Timeline.place(messages, clock) }
+        // A time shows at the end of a run only when it differs from the last one shown.
+        val timeShown = androidx.compose.runtime.remember(messages, places) {
+            io.github.secnewt.messages.chats.Timeline.timeShown(places, messages.map { time(it.timeMillis) })
+        }
         // The list's items in order (newest first, day lines after their message), to find where a match is.
         val order = androidx.compose.runtime.remember(messages, places) {
             buildList<Any> {
@@ -358,7 +332,7 @@ fun ChatScreen(
                 item(key = message.id) {
                 Bubble(
                     message, hue = message.from?.let(chat::hue), showName = chat.isGroup, time = time(message.timeMillis),
-                    first = place.first, last = place.last,
+                    first = place.first, last = place.last, showTime = timeShown[i],
                     onDownload = { onDownload(message) }, onOpenPicture = { viewing = it }, onSave = onSave,
                     onOptions = { acting = message },
                     onShowReactions = { reactionsOf = message },
@@ -429,6 +403,8 @@ private fun Bubble(
     /** First of a run from one person (name shows) and last (picture and time show). */
     first: Boolean = true,
     last: Boolean = true,
+    /** The time under the bubble: once per run, and only when it changed (see Timeline.timeShown). */
+    showTime: Boolean = last,
     onDownload: () -> Unit,
     onOpenPicture: (String) -> Unit,
     onSave: ((String, String, String) -> Unit)?,
@@ -444,7 +420,7 @@ private fun Bubble(
 ) {
     val status = message.status.takeIf { showStatus && it != SendStatus.NONE }
     val canRetry = status?.failed == true && onRetry != null
-    // Long-press for react / copy / forward / delete; screen readers get it as an action instead.
+    // Tap or long-press for react / copy / forward / delete; screen readers get it as an action too.
     val options = listOfNotNull(
         onOptions?.let { open -> androidx.compose.ui.semantics.CustomAccessibilityAction("Message options") { open(); true } },
         if (message.reactions.isNotEmpty()) androidx.compose.ui.semantics.CustomAccessibilityAction("See who reacted") { onShowReactions(); true } else null,
@@ -468,7 +444,8 @@ private fun Bubble(
         // The whole row (avatar, bubble and the space beside it) is the long-press target.
         // Grouped messages sit close; a new person or a pause gets room above.
         modifier = Modifier.fillMaxWidth().padding(top = if (first) 12.dp else 3.dp)
-            .then(if (onOptions != null) Modifier.pointerInput(onOptions) { detectTapGestures(onLongPress = { onOptions() }) } else Modifier)
+            // A tap opens the options too (links, pictures and buttons inside keep their own taps).
+            .then(if (onOptions != null) Modifier.pointerInput(onOptions) { detectTapGestures(onTap = { onOptions() }, onLongPress = { onOptions() }) } else Modifier)
             .then(
             // Anything with its own button keeps its parts for screen readers (a sign-in code's Copy, too).
             if (canRetry || message.waiting || message.images.isNotEmpty() || message.files.isNotEmpty() || Links.find(message.body).isNotEmpty() ||
@@ -478,6 +455,7 @@ private fun Bubble(
             } else {
                 Modifier.clearAndSetSemantics {
                     contentDescription = spoken
+                    if (onOptions != null) onClick(label = "Message options") { onOptions(); true }
                     if (options != null) customActions = options
                 }
             },
@@ -572,8 +550,8 @@ private fun Bubble(
                         Text("Download", style = MaterialTheme.typography.titleMedium, color = ink)
                     }
                 }
-                // The time shows once per group, and on any message that's still going or didn't go.
-                if (last || message.status == SendStatus.SENDING || message.status.failed) Text(time, fontFamily = io.github.secnewt.ui.NewtFonts.Mono, fontSize = 16.sp, color = dim)
+                // The time shows once per group when it changed, and on any message that's still going or didn't go.
+                if (showTime || message.status == SendStatus.SENDING || message.status.failed) Text(time, fontFamily = io.github.secnewt.ui.NewtFonts.Mono, fontSize = 16.sp, color = dim)
             }
             if (status != null) SendStatusLine(status, if (canRetry) onRetry else null)
             if (message.reactions.isNotEmpty()) {
@@ -838,12 +816,15 @@ private fun MessageActionsSheet(
     onSelect: () -> Unit,
     onForward: (() -> Unit)?,
     onDetails: (() -> Unit)?,
+    /** Who sent it and when, at the top: the time a run may not show under each bubble. */
+    sent: String,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(sent, style = MaterialTheme.typography.titleMedium, fontFamily = io.github.secnewt.ui.NewtFonts.Mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (onReact != null && io.github.secnewt.messages.reactions.Reactions.canReact(message)) {
                 Text("React", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 ReactionRow(message.reactions.filter { it.from == null }.map { it.emoji }.toSet(), onReact)

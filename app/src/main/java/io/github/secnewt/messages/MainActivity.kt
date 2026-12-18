@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
                     ) { spoke ->
                         if (!spoke) {
                             Toast.makeText(
-                                this, "No voice found. Check Android's text-to-speech settings (Voice settings, below).", Toast.LENGTH_LONG,
+                                this, "No voice found. Check Android's text-to-speech settings (Voice settings, just above).", Toast.LENGTH_LONG,
                             ).show()
                         }
                     }
@@ -317,6 +317,7 @@ class MainActivity : ComponentActivity() {
                 value = if (query.isBlank()) emptyList() else withContext(Dispatchers.IO) { store.search(query) }
             }
             val sharing = shared.isNotEmpty() || sharedText.isNotBlank()
+            var archiveHelp by rememberSaveable { mutableStateOf(io.github.secnewt.messages.settings.SettingsStore(this).archiveHelp()) }
             if (sharing) BackHandler { shared = emptyList(); sharedText = "" }
             ChatListScreen(
                 chats, tab, onTab = { tab = it }, onOpen = { openThread = it.threadId }, time = ::time,
@@ -328,6 +329,11 @@ class MainActivity : ComponentActivity() {
                 query = query,
                 onQuery = { query = it },
                 hits = hits,
+                archiveHelp = archiveHelp,
+                onArchiveHelpDone = {
+                    archiveHelp = false
+                    io.github.secnewt.messages.settings.SettingsStore(this).archiveHelpDone()
+                },
             )
             return
         }
@@ -454,6 +460,10 @@ class MainActivity : ComponentActivity() {
                 onMute = { on ->
                     io.github.secnewt.messages.settings.SettingsStore(this).setMuted(thread, on)
                     version++
+                },
+                onArchive = { on ->
+                    // The same as archiving from the list: put away read, its notification gone.
+                    Thread { bulk(if (on) io.github.secnewt.messages.ui.BulkAction.ARCHIVE else io.github.secnewt.messages.ui.BulkAction.UNARCHIVE, listOf(chat)) }.start()
                 },
                 onPickColor = { person, hue, everyChat ->
                     io.github.secnewt.messages.chats.PersonColorStore(this).pick(person, hue, if (everyChat) null else thread)

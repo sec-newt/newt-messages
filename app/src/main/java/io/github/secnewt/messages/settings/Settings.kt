@@ -60,6 +60,10 @@ class SettingsStore(context: Context) {
             .apply()
     }
 
+    /** The Archived page's help paragraph: shown until it's closed or a chat is unarchived. */
+    fun archiveHelp(): Boolean = !prefs.getBoolean("archive_help_done", false)
+    fun archiveHelpDone() = prefs.edit().putBoolean("archive_help_done", true).apply()
+
     fun pinned(threadId: Long): Boolean = threadId.toString() in prefs.getStringSet("pinned", emptySet()).orEmpty()
     fun setPinned(threadId: Long, on: Boolean) = toggle("pinned", threadId, on)
 
