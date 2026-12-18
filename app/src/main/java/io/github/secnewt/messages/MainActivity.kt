@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
                     ) { spoke ->
                         if (!spoke) {
                             Toast.makeText(
-                                this, "No voice found. Check Android's text-to-speech settings (Voice settings, below).", Toast.LENGTH_LONG,
+                                this, "No voice found. Check Android's text-to-speech settings (Voice settings, just above).", Toast.LENGTH_LONG,
                             ).show()
                         }
                     }
@@ -317,6 +317,7 @@ class MainActivity : ComponentActivity() {
                 value = if (query.isBlank()) emptyList() else withContext(Dispatchers.IO) { store.search(query) }
             }
             val sharing = shared.isNotEmpty() || sharedText.isNotBlank()
+            var archiveHelp by rememberSaveable { mutableStateOf(io.github.secnewt.messages.settings.SettingsStore(this).archiveHelp()) }
             if (sharing) BackHandler { shared = emptyList(); sharedText = "" }
             ChatListScreen(
                 chats, tab, onTab = { tab = it }, onOpen = { openThread = it.threadId }, time = ::time,
@@ -328,6 +329,11 @@ class MainActivity : ComponentActivity() {
                 query = query,
                 onQuery = { query = it },
                 hits = hits,
+                archiveHelp = archiveHelp,
+                onArchiveHelpDone = {
+                    archiveHelp = false
+                    io.github.secnewt.messages.settings.SettingsStore(this).archiveHelpDone()
+                },
             )
             return
         }
@@ -455,6 +461,12 @@ class MainActivity : ComponentActivity() {
                     io.github.secnewt.messages.settings.SettingsStore(this).setMuted(thread, on)
                     version++
                 },
+                onArchive = { on ->
+                    // The same as archiving from the list: put away read, its notification gone.
+                    // Bringing one back counts as using the Archived page's tip, as it does there.
+                    if (!on) io.github.secnewt.messages.settings.SettingsStore(this).archiveHelpDone()
+                    Thread { bulk(if (on) io.github.secnewt.messages.ui.BulkAction.ARCHIVE else io.github.secnewt.messages.ui.BulkAction.UNARCHIVE, listOf(chat)) }.start()
+                },
                 onPickColor = { person, hue, everyChat ->
                     io.github.secnewt.messages.chats.PersonColorStore(this).pick(person, hue, if (everyChat) null else thread)
                     version++
@@ -484,7 +496,8 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onBack = { openThread = null },
-                time = ::time,
+                // In a chat the day lines carry the date, so each message shows its time of day.
+                time = ::clockTime,
                 onDownload = { message -> Thread { retry(message) }.start() },
                 onShowOlder = if (page.hasOlder) ({ reach += MessageStore.PAGE }) else null,
                 onRetry = { message ->
@@ -710,6 +723,8 @@ class MainActivity : ComponentActivity() {
         val waiting = MessageStore(this).waitingNotice(message.id) ?: return
         Mms.download(this, waiting.notice, waiting.location, waiting.subscription)
     }
+
+    private fun clockTime(millis: Long): String = DateFormat.getTimeFormat(this).format(Date(millis))
 
     private fun time(millis: Long): String =
         if (DateUtils.isToday(millis)) DateFormat.getTimeFormat(this).format(Date(millis))

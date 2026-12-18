@@ -37,6 +37,21 @@ object Timeline {
             )
         }
 
+    /**
+     * Which messages show their time: the last of each run, but only when it reads differently
+     * from the time shown before it that day, so three runs at "11:00" show it once. [labels]
+     * are the times as written, one per message, oldest first like [places].
+     */
+    fun timeShown(places: List<Place>, labels: List<String>): List<Boolean> {
+        var shown: String? = null
+        return places.mapIndexed { i, place ->
+            if (place.day != null) shown = null
+            val show = place.last && labels[i] != shown
+            if (show) shown = labels[i]
+            show
+        }
+    }
+
     /** Two messages in a row that belong in one group: same sender, same day, close in time. */
     private fun together(a: Message, b: Message, zone: ZoneId): Boolean =
         sameSender(a, b) && sameDay(a.timeMillis, b.timeMillis, zone) && b.timeMillis - a.timeMillis in 0..GROUP_GAP_MILLIS

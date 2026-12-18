@@ -224,8 +224,8 @@ class ChatScreensTest {
     fun deletingAChatAsksFirst() {
         var deleted = false
         composeRule.setContent { io.github.secnewt.ui.NewtTheme(darkTheme = true) { Details(onDelete = { deleted = true }) } }
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Delete this chat"))
-        composeRule.onNodeWithText("Delete this chat").performClick()
+        // A 🗑 in the top bar now, not a big button at the bottom.
+        composeRule.onNodeWithContentDescription("Delete this chat").performClick()
         composeRule.onNodeWithText("Delete this chat?").assertIsDisplayed()
         assertEquals(false, deleted)
         composeRule.onNodeWithText("Delete").performClick()
@@ -495,6 +495,40 @@ class ChatScreensTest {
         composeRule.onNodeWithContentDescription("Mom", substring = true).assertIsDisplayed()
     }
 
+    @Test
+    fun theArchiveTipShowsOnceThenShrinksToALine() {
+        var help by androidx.compose.runtime.mutableStateOf(true)
+        composeRule.setContent {
+            NewtTheme(darkTheme = true) {
+                ChatListScreen(
+                    withArchive, ChatTab.PEOPLE, onTab = {}, onOpen = {}, time = SampleChats.time, onBulk = { _, _ -> },
+                    archiveHelp = help, onArchiveHelpDone = { help = false },
+                )
+            }
+        }
+        composeRule.onNodeWithText("Archived (1)").performClick()
+        composeRule.onNodeWithText("Archived chats come back", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Close this tip").performClick()
+        composeRule.onNodeWithText("Archived chats come back", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Back on their own when someone writes").assertIsDisplayed()
+    }
+
+    @Test
+    fun aChatCanBeArchivedFromItsDetails() {
+        var archived: Boolean? = null
+        composeRule.setContent {
+            NewtTheme(darkTheme = true) {
+                ChatDetailsScreen(
+                    SampleChats.chats[0], onBack = {}, onText = {}, onCall = {}, onAddToContacts = {}, onRename = {},
+                    onNewMembers = {}, onPickContact = {}, onDelete = {}, onArchive = { archived = it },
+                )
+            }
+        }
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Archive"))
+        composeRule.onNodeWithText("Archive").performClick()
+        assertEquals(true, archived)
+    }
+
     @Test fun archivedPageDark() = composeRule.newtScreenshot("chats-archived-dark", dark = true) {
         ChatListScreen(withArchive, ChatTab.PEOPLE, onTab = {}, onOpen = {}, time = SampleChats.time, onBulk = { _, _ -> })
     }
@@ -577,11 +611,13 @@ class ChatScreensTest {
             }
         }
         composeRule.onNodeWithContentDescription("Vera, pinned, 2 unread", substring = true).performTouchInput { longClick() }
-        composeRule.onNodeWithText("1 chat picked").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1 chat picked").assertIsDisplayed()
         // While picking, a tap adds another chat instead of opening it.
         composeRule.onNodeWithContentDescription("Mom.", substring = true).performClick()
-        composeRule.onNodeWithText("2 chats picked").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Mute").performClick()
+        composeRule.onNodeWithContentDescription("2 chats picked").assertIsDisplayed()
+        // Everything but Delete is in the ⋮ menu, in words.
+        composeRule.onNodeWithContentDescription("More actions").performClick()
+        composeRule.onNodeWithText("Mute").performClick()
         assertEquals(BulkAction.MUTE to listOf(1L, 2L), did)
     }
 
@@ -601,7 +637,7 @@ class ChatScreensTest {
         assertEquals(BulkAction.DELETE, did)
     }
 
-    // The bar shown while chats are picked: icons, with Pin lit because every picked chat is pinned.
+    // The bar shown while chats are picked: ✕, how many, 🗑 and ⋮.
     @Test fun selectionBarDark() = composeRule.newtScreenshot("selection-bar-dark", dark = true) {
         SelectionBar(listOf(SampleChats.chats[0]), onAction = {}, onCancel = {})
     }
@@ -854,9 +890,36 @@ class ChatScreensTest {
         }
 
     @Test
-    fun groupHeaderCountsPeople() {
-        showChat(SampleChats.family, SampleChats.familyMessages)
-        composeRule.onNodeWithText("${SampleChats.family.people.size} people").assertExists()
+    fun theTopBarIsTwoPlainIcons() {
+        composeRule.setContent {
+            NewtTheme(darkTheme = true) {
+                ChatScreen(
+                    SampleChats.family, SampleChats.familyMessages, draft = "", onDraftChange = {}, onSend = {}, onBack = {},
+                    time = SampleChats.time, onDetails = {},
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Find in this chat").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Group details").assertIsDisplayed()
+        // The head count lives in Group details now.
+        composeRule.onNodeWithText("${SampleChats.family.people.size} people").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingAMessageOpensItsOptionsWithWhoAndWhen() {
+        val sam = SampleChats.family.people.first { it.name == "Sam" }
+        val message = io.github.secnewt.messages.chats.Message(1, "I'll bring the chairs", SampleChats.NOW, sam)
+        composeRule.setContent {
+            NewtTheme(darkTheme = true) {
+                ChatScreen(
+                    SampleChats.family, listOf(message), draft = "", onDraftChange = {}, onSend = {}, onBack = {},
+                    time = { "10:00" }, onReact = { _, _ -> }, now = SampleChats.NOW,
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("I'll bring the chairs", substring = true).performClick()
+        composeRule.onNodeWithText("Sam, Today 10:00").assertIsDisplayed()
+        composeRule.onNodeWithText("Copy text").assertIsDisplayed()
     }
 
     @Test

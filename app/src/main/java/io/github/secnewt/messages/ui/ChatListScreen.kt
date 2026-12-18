@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.getValue
@@ -105,6 +106,9 @@ fun ChatListScreen(
     /** Something shared from another app ("Send a picture to…"); tapping a chat takes it there. */
     sharing: String? = null,
     onCancelShare: () -> Unit = {},
+    /** The Archived page's help paragraph still shows; after it's closed (or used) it's a one-line chip. */
+    archiveHelp: Boolean = true,
+    onArchiveHelpDone: () -> Unit = {},
 ) {
     // Chats picked by long-press; while any are picked, taps add or remove instead of opening.
     var picked by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(listOf<Long>()) }
@@ -115,6 +119,7 @@ fun ChatListScreen(
         picked = if (chat.threadId in picked) picked - chat.threadId else picked + chat.threadId
     }
     fun run(action: BulkAction) {
+        if (action == BulkAction.UNARCHIVE) onArchiveHelpDone()
         onBulk?.invoke(action, pickedChats)
         picked = emptyList()
     }
@@ -180,14 +185,7 @@ fun ChatListScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
                 ) {
-                    item {
-                        Text(
-                            "Archived chats come back on their own when someone writes. Hold one to unarchive it.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                    }
+                    item { ArchiveHelp(archiveHelp, onArchiveHelpDone) }
                     items(archived, key = { it.threadId }) { chat ->
                         ChatRow(
                             chat, time(chat.lastTimeMillis),
@@ -244,6 +242,33 @@ fun ChatListScreen(
     }
 }
 
+/**
+ * How archiving works, said once: a paragraph with a close button until it's closed or a chat
+ * is unarchived, then just a one-line reminder.
+ */
+@Composable
+private fun ArchiveHelp(full: Boolean, onDone: () -> Unit) {
+    if (full) {
+        Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 8.dp)) {
+            Text(
+                "Archived chats come back on their own when someone writes. To bring one back now, " +
+                    "hold it and choose Unarchive, or turn off Archive in its details.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            BarAction(Icons.Filled.Close, "Close this tip", onClick = onDone)
+        }
+    } else {
+        Text(
+            "Back on their own when someone writes",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 12.dp),
+        )
+    }
+}
+
 /** What can be done to several picked chats at once. */
 enum class BulkAction(val label: String, val confirm: Boolean) {
     PIN("Pin", false), UNPIN("Unpin", false), MUTE("Mute", false), UNMUTE("Unmute", false),
@@ -251,73 +276,56 @@ enum class BulkAction(val label: String, val confirm: Boolean) {
     BLOCK("Block", true), DELETE("Delete", true),
 }
 
+/**
+ * The top bar while chats are picked: ✕, how many, 🗑 Delete, and ⋮ for the rest, in words.
+ * Pin, Mute and Archive say "Unpin", "Unmute" and "Unarchive" when every picked chat already is.
+ */
 @Composable
 internal fun SelectionBar(picked: List<Chat>, onAction: (BulkAction) -> Unit, onCancel: () -> Unit) {
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (picked.size == 1) "1 chat picked" else "${picked.size} chats picked",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
-                )
-                BarIcon(Icons.Filled.Close, "Done", onClick = onCancel)
-            }
-            // Icons, not words: words at large text crowd the bar. Pin and Mute light up when
-            // every picked chat already is, and tapping them then undoes it.
-            val allPinned = picked.all { it.pinned }
-            val allMuted = picked.all { it.muted }
-            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                BarIcon(NewtIcons.Pin, if (allPinned) "Unpin" else "Pin", on = allPinned) { onAction(if (allPinned) BulkAction.UNPIN else BulkAction.PIN) }
-                BarIcon(NewtIcons.Muted, if (allMuted) "Unmute" else "Mute", on = allMuted) { onAction(if (allMuted) BulkAction.UNMUTE else BulkAction.MUTE) }
-                BarIcon(NewtIcons.MarkRead, "Mark read") { onAction(BulkAction.MARK_READ) }
-                val allArchived = picked.all { it.archived }
-                BarIcon(NewtIcons.Archive, if (allArchived) "Unarchive" else "Archive", on = allArchived) {
-                    onAction(if (allArchived) BulkAction.UNARCHIVE else BulkAction.ARCHIVE)
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BarAction(Icons.Filled.Close, "Done picking", onClick = onCancel)
+            Text(
+                if (picked.size == 1) "1 picked" else "${picked.size} picked",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f).padding(start = 8.dp).semantics {
+                    contentDescription = if (picked.size == 1) "1 chat picked" else "${picked.size} chats picked"
+                    liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                },
+            )
+            BarAction(NewtIcons.Delete, "Delete", tint = MaterialTheme.colorScheme.error) { onAction(BulkAction.DELETE) }
+            var menu by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            Box {
+                BarAction(Icons.Filled.MoreVert, "More actions") { menu = true }
+                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    @Composable
+                    fun item(action: BulkAction, icon: ImageVector, danger: Boolean = false) =
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = {
+                                Text(
+                                    action.label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(icon, contentDescription = null, tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                            },
+                            onClick = { menu = false; onAction(action) },
+                            modifier = Modifier.heightIn(min = 56.dp),
+                        )
+                    item(if (picked.all { it.pinned }) BulkAction.UNPIN else BulkAction.PIN, NewtIcons.Pin)
+                    item(if (picked.all { it.muted }) BulkAction.UNMUTE else BulkAction.MUTE, NewtIcons.Muted)
+                    item(BulkAction.MARK_READ, NewtIcons.MarkRead)
+                    item(if (picked.all { it.archived }) BulkAction.UNARCHIVE else BulkAction.ARCHIVE, NewtIcons.Archive)
+                    item(BulkAction.BLOCK, NewtIcons.Block, danger = true)
                 }
-                BarIcon(NewtIcons.Block, "Block", danger = true) { onAction(BulkAction.BLOCK) }
-                BarIcon(NewtIcons.Delete, "Delete", danger = true) { onAction(BulkAction.DELETE) }
             }
         }
-    }
-}
-
-/**
- * A big icon button in the house outline. [on] fills it with the blue-to-purple gradient;
- * [danger] colors it red. Screen readers hear [description].
- */
-@Composable
-private fun BarIcon(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    description: String,
-    on: Boolean = false,
-    danger: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-    val gradient = androidx.compose.ui.graphics.Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary))
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(56.dp)
-            .clip(shape)
-            .then(if (on) Modifier.background(gradient) else Modifier)
-            .border(
-                if (danger) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.error) else io.github.secnewt.ui.neonOutline(),
-                shape,
-            )
-            .clickable(onClickLabel = description, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .semantics { contentDescription = description; if (on) stateDescription = "On" },
-    ) {
-        Icon(
-            icon, contentDescription = null, modifier = Modifier.size(28.dp),
-            tint = when {
-                on -> MaterialTheme.colorScheme.onPrimary
-                danger -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.primary
-            },
-        )
     }
 }
 

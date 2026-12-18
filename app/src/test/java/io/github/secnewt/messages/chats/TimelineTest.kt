@@ -52,6 +52,21 @@ class TimelineTest {
     }
 
     @Test
+    fun `a time shows once until it changes, and again after a new day`() {
+        val messages = listOf(
+            Message(1, "Chairs", at(8, 11), from = sam),
+            Message(2, "Thanks", at(9, 11), from = mom),
+            Message(3, "Table too", at(9, 11), from = sam),
+            Message(4, "Great", at(9, 11), from = mom),
+            Message(5, "Later", at(9, 11, 1), from = sam),
+            Message(6, "And this", at(9, 11, 1), from = sam),
+        )
+        val labels = messages.map { if (it.timeMillis % 3_600_000 == 0L) "11:00" else "11:01" }
+        // Yesterday's 11:00 doesn't count for today; runs 3 and 4 repeat 11:00, so they don't show it.
+        assertEquals(listOf(true, true, false, false, false, true), Timeline.timeShown(place(*messages.toTypedArray()), labels))
+    }
+
+    @Test
     fun `a long pause or a new day starts a new group`() {
         val places = place(
             Message(1, "Late night", at(8, 23, 58), from = sam),

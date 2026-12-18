@@ -92,7 +92,7 @@ cat send.log
 grep -q "Text sent" send.log || fail "Tapping Send didn't send the text."
 echo "Sending works: tapping Send sent the text."
 
-# Renaming a group: open a two-person chat from a link, open its details, tap Rename, type
+# Renaming a group: open a three-person chat from a link, open its details, tap the ✏ (Rename group), type
 # a name, save, and the details show it.
 tap() { # tap the element whose content-desc or text is $1, waiting up to ~10 s for it
   local b=""
@@ -114,7 +114,7 @@ adb shell am start -W -a android.intent.action.SENDTO -d "smsto:5550111,5550122,
   -n "$pkg/io.github.secnewt.messages.MainActivity" > /dev/null
 sleep 3
 tap "Group details"
-tap "Rename"
+tap "Rename group"
 tap "Group name"
 adb shell input text "Small%sgroup"
 sleep 1

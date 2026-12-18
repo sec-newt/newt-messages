@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import io.github.secnewt.messages.settings.MessagesSettings
 import io.github.secnewt.messages.settings.ReactionNotify
 import io.github.secnewt.messages.settings.SpeakMode
-import io.github.secnewt.ui.NewtButton
 import io.github.secnewt.ui.NewtChoice
 import io.github.secnewt.ui.NewtPickList
 import io.github.secnewt.ui.NewtSettingsCard
@@ -106,10 +104,8 @@ fun SettingsScreen(
                         hint = "Never reads sign-in codes",
                     )
                     NewtValueRow("Voice settings", null, onClick = onOpenVoiceSettings, hint = "Android's own voice and speed")
+                    NewtValueRow("Test the voice", null, onClick = onTestVoice, hint = "Plays a sample announcement")
                 }
-            }
-            item {
-                NewtButton("Test the voice", onClick = onTestVoice, icon = Icons.Filled.PlayArrow, modifier = Modifier.fillMaxWidth())
             }
             item {
                 NewtSettingsCard("On the lock screen", icon = Icons.Filled.Lock) {

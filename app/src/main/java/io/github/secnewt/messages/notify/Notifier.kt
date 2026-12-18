@@ -86,7 +86,7 @@ class Notifier(private val context: Context) {
         }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setStyle(style)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(open(threadId))
@@ -131,7 +131,7 @@ class Notifier(private val context: Context) {
         val text = if (reaction.picture) "${from.shownName} ${reaction.emoji} $whose" else "${from.shownName} ${reaction.emoji} $whose “$quote”"
         val channel = if (how == ReactionNotify.LIKE_A_TEXT) CHANNEL_MESSAGES else CHANNEL_REACTIONS
         val notification = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("${from.shownName} reacted ${reaction.emoji}")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -152,7 +152,7 @@ class Notifier(private val context: Context) {
             io.github.secnewt.messages.settings.LockScreen.SHOW -> builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             io.github.secnewt.messages.settings.LockScreen.HIDE_WORDS -> builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(
                 NotificationCompat.Builder(context, channel)
-                    .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                    .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(who)
                     .setContentText(hidden)
                     .build(),
@@ -164,7 +164,7 @@ class Notifier(private val context: Context) {
     fun mmsFailed(threadId: Long) {
         val text = "A picture or group message couldn't download. Open the chat and tap Download to try again."
         val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("A message couldn't download")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -177,7 +177,7 @@ class Notifier(private val context: Context) {
     /** A reply from the notification couldn't be sent; say so, so it isn't thought gone. */
     fun replyFailed(threadId: Long, why: String) {
         val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Your reply wasn't sent")
             .setContentText(why)
             .setStyle(NotificationCompat.BigTextStyle().bigText(why))
