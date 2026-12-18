@@ -14,7 +14,8 @@ In order of how bad it is:
    group member dropped, a message lost, shown twice, or marked sent when it wasn't (or
    the other way round), a draft lost, a reaction attached to the wrong message.
 3. **The owner can't use it.** Text under 16sp or under 7:1 contrast, buttons under 56dp
-   or rows under 48dp, an icon with no words, something missing for TalkBack (no label, or
+   or rows under 48dp, an icon with no words that isn't standard (← ⚙ ✏ 🗑 + ⋮ ✓ search may stand
+   alone with a TalkBack label), something missing for TalkBack (no label, or
    two things reading out the same), a layout that breaks at 200% text, or a feature that
    needs a swipe or typing with no button.
 4. **The app breaks.** A crash, a hang on the main thread, a missed incoming message, or a
