@@ -918,7 +918,7 @@ class ChatScreensTest {
             }
         }
         composeRule.onNodeWithContentDescription("I'll bring the chairs", substring = true).performClick()
-        composeRule.onNodeWithText("Sam, 10:00").assertIsDisplayed()
+        composeRule.onNodeWithText("Sam, Today 10:00").assertIsDisplayed()
         composeRule.onNodeWithText("Copy text").assertIsDisplayed()
     }
 

@@ -32,7 +32,7 @@ the Newt packages (a 401), the GitHub login needs `read:packages`: ask the owner
   with a plain sentence saying why; the build fails otherwise. Picture messages go
   through Android's own MMS service, never the app's own connection.
 - **7:1 contrast** for every text color, **no text under 16sp**, buttons at least 56dp
-  and rows at least 48dp tall, words next to icons. Must work at 200% text size and with
+  and rows at least 48dp tall, words next to any icon that isn't standard (← ⚙ ✏ 🗑 + ⋮ ✓ search can stand alone, with a TalkBack label). One main action per screen; the rest go in the top bar or a ⋮ menu (see "Less on screen" in the house style). Must work at 200% text size and with
   TalkBack, and no two things on a screen read out the same.
 - **Animations stop when Android's animations are off.**
 - **A message is never lost, doubled, or sent to the wrong person or group.** Anything

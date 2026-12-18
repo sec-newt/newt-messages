@@ -186,7 +186,8 @@ fun ChatScreen(
             onSelect = { acting = null; selecting = message },
             onForward = onForward?.let { forward -> { acting = null; forward(message) } },
             onDetails = if (loadDetails != null) ({ acting = null; detailsOf = message }) else null,
-            sent = "${message.from?.shownName ?: "You"}, ${time(message.timeMillis)}",
+            // Who, which day and what time: the bubble may not show its own time.
+            sent = "${message.from?.shownName ?: "You"}, ${io.github.secnewt.messages.chats.Timeline.day(message.timeMillis, now ?: System.currentTimeMillis())} ${time(message.timeMillis)}",
             onDelete = deleteWithUndo?.let { delete -> { acting = null; delete(message) } },
             onDismiss = { acting = null },
         )
