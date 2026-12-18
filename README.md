@@ -36,6 +36,10 @@ Obtainium from this repository's Releases page.
 - Numbers that aren't saved as contacts show the usual way: (214) 555-0155.
 - Group chats show two of their people's colors, so groups are easy to tell apart.
 - The People, Groups and Codes tabs show their unread count beside the icon.
+- **New message:** the round **+** button in the bottom corner.
+- A big group without a name shows two people and how many more at the top of the chat
+  ("Vera, Sam + 9 more"), so it doesn't fill the screen. Everyone is listed under
+  **Group details**.
 - **Group details:** each person is one short row. Tap it to text, call, change their
   color, add them to contacts, remove them, or block them. The **pencil** at the top
   renames the group and the **bin** deletes the chat (it asks first).

@@ -84,6 +84,15 @@ class ChatScreensTest {
     @Test fun groupChatLight() = composeRule.newtScreenshot("chat-group-light", dark = false, content = family)
     @Test fun groupChatLargeText() = composeRule.newtScreenshot("chat-group-200pct", dark = false, fontScale = 2f, content = family)
 
+    /** An unnamed group of eleven: the top shows two people and a count, not all eleven. */
+    @Test fun bigUnnamedGroup() = composeRule.newtScreenshot("chat-big-group-ice", dark = true, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }) {
+        val big = SampleChats.family.copy(
+            name = null,
+            people = SampleChats.family.people + (1..9).map { io.github.secnewt.messages.chats.Person("+1469555%04d".format(200 + it)) },
+        )
+        ChatScreen(big, SampleChats.familyMessages, draft = "", onDraftChange = {}, onSend = {}, onBack = {}, time = SampleChats.time, now = SampleChats.NOW)
+    }
+
     @Test
     fun tappingAChatOpensIt() {
         var opened: Chat? = null
