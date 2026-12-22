@@ -175,8 +175,8 @@ object ChatSorting {
         return digits.length in 3..8 && trimmed.none { it == '+' }
     }
 
-    /** Whether a chat shows anywhere in the list: one with no messages only while I'm typing in it. */
-    fun listed(chat: Chat): Boolean = !chat.empty || chat.draft != null
+    /** Whether a chat shows anywhere in the list: one with no messages only if I pinned it or I'm typing in it. */
+    fun listed(chat: Chat): Boolean = !chat.empty || chat.draft != null || chat.pinned
 
     /** One tab's chats (not archived ones): pinned first, then unread ones, then newest first. */
     fun inTab(chats: List<Chat>, tab: ChatTab): List<Chat> =

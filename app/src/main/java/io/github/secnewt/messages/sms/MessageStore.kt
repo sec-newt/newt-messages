@@ -39,8 +39,9 @@ class MessageStore(private val context: Context) {
         val unread = unreadByThread()
         val addresses = canonicalAddresses()
         val failed = failedByThread()
-        val withMessages = threadsWithMessages()
         return resolver.query(threads, columns, null, null, "${Telephony.Threads.DATE} DESC")?.use { c ->
+            // Asked after the chats, so a chat whose first message just came in isn't taken for empty.
+            val withMessages = threadsWithMessages()
             buildList {
                 while (c.moveToNext()) {
                     val id = c.getLong(0)

@@ -24,7 +24,7 @@ class ChatSortingTest {
     }
 
     @Test
-    fun `a chat with no messages left stays out of the list, unless I was typing there`() {
+    fun `a chat with no messages left stays out of the list, unless I pinned it or was typing there`() {
         // A group picture message is first filed under its sender alone, until it downloads
         // and moves to the group; Android leaves that one-person chat behind, empty.
         val leftover = chat(1, vera).copy(empty = true)
@@ -32,6 +32,7 @@ class ChatSortingTest {
         val real = chat(3, Person("4695550133"))
         assertEquals(listOf(3L, 2L), ChatSorting.inTab(listOf(leftover, typing, real), ChatTab.PEOPLE).map { it.threadId })
         assertFalse(ChatSorting.listed(leftover.copy(archived = true)))
+        assertTrue(ChatSorting.listed(leftover.copy(pinned = true)))
     }
 
     @Test
