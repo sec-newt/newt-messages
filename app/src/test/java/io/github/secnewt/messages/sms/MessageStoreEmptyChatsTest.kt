@@ -38,6 +38,7 @@ class MessageStoreEmptyChatsTest {
                 2L to false, // a picture message still waiting to download
                 3L to true, // nothing: the leftover from a group picture message
                 4L to true, // only a delivery report, which isn't a message
+                5L to true, // only a draft Android kept, which the chat doesn't show
             ),
             emptyById(),
         )
@@ -47,28 +48,45 @@ class MessageStoreEmptyChatsTest {
     fun `if Android won't say which chats have messages, none is taken for empty`() {
         Robolectric.setupContentProvider(Threads::class.java, "mms-sms")
         // No "sms" or "mms" store answers.
-        assertEquals(mapOf(1L to false, 2L to false, 3L to false, 4L to false), emptyById())
+        assertEquals((1L..5L).associateWith { false }, emptyById())
     }
 
-    /** Four one-person chats, with made-up numbers. */
+    @Test
+    fun `if Android fails while saying which chats have messages, the list still loads with none taken for empty`() {
+        Robolectric.setupContentProvider(Threads::class.java, "mms-sms")
+        Robolectric.setupContentProvider(Broken::class.java, "sms")
+        Robolectric.setupContentProvider(Pictures::class.java, "mms")
+        assertEquals((1L..5L).associateWith { false }, emptyById())
+    }
+
+    /** Five one-person chats, with made-up numbers. */
     class Threads : Fake() {
         override fun rows(uri: Uri, projection: Array<String>?, selection: String?): Cursor = when (uri.lastPathSegment) {
             "canonical-addresses" -> MatrixCursor(arrayOf("_id", "address")).apply {
-                (1L..4L).forEach { addRow(arrayOf<Any>(it, "21455501${it}0")) }
+                (1L..5L).forEach { addRow(arrayOf<Any>(it, "21455501${it}0")) }
             }
             "conversations" -> MatrixCursor(arrayOf("_id", "date", "recipient_ids", "snippet")).apply {
-                (1L..4L).forEach { addRow(arrayOf<Any>(it, 1_700_000_000_000L - it, "$it", "Hello")) }
+                (1L..5L).forEach { addRow(arrayOf<Any>(it, 1_700_000_000_000L - it, "$it", "Hello")) }
             }
             else -> MatrixCursor(projection ?: arrayOf("_id"))
         }
     }
 
-    /** One text, in chat 1. */
+    /** A text in chat 1 and a draft (type 3) in chat 5. */
     class Texts : Fake() {
         override fun rows(uri: Uri, projection: Array<String>?, selection: String?): Cursor =
             MatrixCursor(projection ?: arrayOf("_id")).apply {
-                if (projection?.toList() == listOf("thread_id") && selection == null) addRow(arrayOf<Any>(1L))
+                if (projection?.toList() != listOf("thread_id")) return@apply
+                listOf(1L to 1, 5L to 3).forEach { (thread, type) ->
+                    if (selection == null || selection != "type != $type") addRow(arrayOf<Any>(thread))
+                }
             }
+    }
+
+    /** A message store that fails when asked. */
+    class Broken : Fake() {
+        override fun rows(uri: Uri, projection: Array<String>?, selection: String?): Cursor =
+            if (projection?.toList() == listOf("thread_id")) throw IllegalStateException("store went away") else MatrixCursor(projection ?: arrayOf("_id"))
     }
 
     /** A waiting picture message (type 130) in chat 2 and a delivery report (134) in chat 4. */

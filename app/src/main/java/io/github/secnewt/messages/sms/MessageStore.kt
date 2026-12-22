@@ -452,16 +452,21 @@ class MessageStore(private val context: Context) {
     }
 
     /**
-     * Chats with at least one text or picture message in them (a waiting one counts), or null
-     * if Android wouldn't say: then no chat is taken for empty, so none goes missing.
+     * Chats with at least one text or picture message in them (a waiting one counts; a draft
+     * Android kept doesn't, as the chat doesn't show it), or null if Android wouldn't say: then
+     * no chat is taken for empty, so none goes missing.
      */
-    private fun threadsWithMessages(): Set<Long>? {
+    private fun threadsWithMessages(): Set<Long>? = try {
         val ids = HashSet<Long>()
-        resolver.query(Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.THREAD_ID), null, null, null)
-            ?.use { c -> while (c.moveToNext()) ids += c.getLong(0) } ?: return null
-        resolver.query(Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms.THREAD_ID), REAL_MMS, null, null)
-            ?.use { c -> while (c.moveToNext()) ids += c.getLong(0) } ?: return null
-        return ids
+        resolver.query(
+            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.THREAD_ID), "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}", null, null,
+        )?.use { c -> while (c.moveToNext()) ids += c.getLong(0) } ?: return null
+        resolver.query(
+            Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms.THREAD_ID), "$REAL_MMS AND ${Telephony.Mms.MESSAGE_BOX} != ${Telephony.Mms.MESSAGE_BOX_DRAFTS}", null, null,
+        )?.use { c -> while (c.moveToNext()) ids += c.getLong(0) } ?: return null
+        ids
+    } catch (e: RuntimeException) {
+        null
     }
 
     private fun unreadByThread(): Map<Long, Int> {
