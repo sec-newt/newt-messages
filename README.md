@@ -36,6 +36,10 @@ Obtainium from this repository's Releases page.
 - Numbers that aren't saved as contacts show the usual way: (214) 555-0155.
 - Group chats show two of their people's colors, so groups are easy to tell apart.
 - The People, Groups and Codes tabs show their unread count beside the icon.
+- A chat with no messages in it stays out of the list and search, unless you pinned it or
+  started typing there. Someone who has only written in a group doesn't show up under
+  **People** once their group picture message has downloaded. One still waiting to
+  download shows under their name, with **Download**, until it's in.
 - **New message:** the round **+** button in the bottom corner.
 - A big group without a name shows two people and how many more at the top of the chat
   ("Vera, Sam + 9 more"), so it doesn't fill the screen. Everyone is listed under

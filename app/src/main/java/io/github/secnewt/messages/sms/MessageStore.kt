@@ -40,13 +40,15 @@ class MessageStore(private val context: Context) {
         val addresses = canonicalAddresses()
         val failed = failedByThread()
         return resolver.query(threads, columns, null, null, "${Telephony.Threads.DATE} DESC")?.use { c ->
+            // Asked after the chats, so a chat whose first message just came in isn't taken for empty.
+            val withMessages = threadsWithMessages()
             buildList {
                 while (c.moveToNext()) {
                     val id = c.getLong(0)
                     val people = c.getString(2).orEmpty().split(' ').mapNotNull { it.toLongOrNull()?.let(addresses::get) }.map(::person)
                     if (people.isEmpty()) continue
                     val shown = Previews.fromSummary(c.getString(3).orEmpty()) ?: Previews.of(raw(id, limit = 1).lastOrNull())
-                    add(Chat(id, people, shown, c.getLong(1), unread = unread[id] ?: 0, name = groupNames.name(id), pinned = chatSettings.pinned(id), muted = chatSettings.muted(id), colors = personColors.colors(id, people), draft = drafts.draft(id), failed = (failed[id] ?: 0L) >= c.getLong(1) - 1000, archived = chatSettings.archived(id, c.getLong(1))))
+                    add(Chat(id, people, shown, c.getLong(1), unread = unread[id] ?: 0, name = groupNames.name(id), pinned = chatSettings.pinned(id), muted = chatSettings.muted(id), colors = personColors.colors(id, people), draft = drafts.draft(id), failed = (failed[id] ?: 0L) >= c.getLong(1) - 1000, archived = chatSettings.archived(id, c.getLong(1)), empty = withMessages != null && id !in withMessages))
                 }
             }
         }.orEmpty()
@@ -447,6 +449,24 @@ class MessageStore(private val context: Context) {
             null, null,
         )?.use { c -> while (c.moveToNext()) newest.merge(c.getLong(0), c.getLong(1) * 1000, ::maxOf) }
         return newest
+    }
+
+    /**
+     * Chats with at least one text or picture message in them (a waiting one counts; a draft
+     * Android kept doesn't, as the chat doesn't show it), or null if Android wouldn't say: then
+     * no chat is taken for empty, so none goes missing.
+     */
+    private fun threadsWithMessages(): Set<Long>? = try {
+        val ids = HashSet<Long>()
+        resolver.query(
+            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.THREAD_ID), "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}", null, null,
+        )?.use { c -> while (c.moveToNext()) ids += c.getLong(0) } ?: return null
+        resolver.query(
+            Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms.THREAD_ID), "$REAL_MMS AND ${Telephony.Mms.MESSAGE_BOX} != ${Telephony.Mms.MESSAGE_BOX_DRAFTS}", null, null,
+        )?.use { c -> while (c.moveToNext()) ids += c.getLong(0) } ?: return null
+        ids
+    } catch (e: RuntimeException) {
+        null
     }
 
     private fun unreadByThread(): Map<Long, Int> {

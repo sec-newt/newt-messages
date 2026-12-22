@@ -131,7 +131,7 @@ fun ChatListScreen(
     val searching = query.isNotBlank()
     // Archived chats, shown on their own page from the "Archived" button under each tab.
     var viewingArchive by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    val archived = chats.filter { it.archived }.sortedByDescending { it.lastTimeMillis }
+    val archived = chats.filter { it.archived && ChatSorting.listed(it) }.sortedByDescending { it.lastTimeMillis }
     if (viewingArchive && archived.isEmpty()) viewingArchive = false
     if (viewingArchive && !selecting) androidx.activity.compose.BackHandler { viewingArchive = false }
     // Swipe left and right between People, Groups, and Codes & alerts; the tabs follow.
@@ -357,7 +357,7 @@ private fun BulkConfirmDialog(action: BulkAction, picked: List<Chat>, onConfirm:
 
 @Composable
 private fun SearchResults(chats: List<Chat>, query: String, hits: List<io.github.secnewt.messages.chats.SearchHit>, time: (Long) -> String, onOpen: (Chat) -> Unit) {
-    val people = io.github.secnewt.messages.chats.Search.chats(chats, query)
+    val people = io.github.secnewt.messages.chats.Search.chats(chats.filter(ChatSorting::listed), query)
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp)) {
         if (people.isEmpty() && hits.isEmpty()) {
             item { Text("Nothing matches “${query.trim()}”.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 16.dp)) }
