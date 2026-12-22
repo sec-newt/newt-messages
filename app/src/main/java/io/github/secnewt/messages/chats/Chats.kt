@@ -122,6 +122,12 @@ data class Chat(
     val failed: Boolean = false,
     /** Put away: out of the tabs, under Archived, until someone writes again. */
     val archived: Boolean = false,
+    /**
+     * No messages left in it. Android keeps a chat after its last message goes, and a group
+     * picture message leaves one behind every time: it's filed under its sender alone until
+     * it downloads and moves to the group.
+     */
+    val empty: Boolean = false,
 ) {
     val isGroup: Boolean get() = people.size > 1
     val title: String get() = name ?: people.joinToString(", ") { it.shownName }
@@ -169,9 +175,12 @@ object ChatSorting {
         return digits.length in 3..8 && trimmed.none { it == '+' }
     }
 
+    /** Whether a chat shows anywhere in the list: one with no messages only while I'm typing in it. */
+    fun listed(chat: Chat): Boolean = !chat.empty || chat.draft != null
+
     /** One tab's chats (not archived ones): pinned first, then unread ones, then newest first. */
     fun inTab(chats: List<Chat>, tab: ChatTab): List<Chat> =
-        chats.filter { !it.archived && tabFor(it) == tab }.sortedWith(
+        chats.filter { listed(it) && !it.archived && tabFor(it) == tab }.sortedWith(
             compareByDescending<Chat> { it.pinned }.thenByDescending { it.unread > 0 }.thenByDescending { it.lastTimeMillis },
         )
 

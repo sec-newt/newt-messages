@@ -24,6 +24,17 @@ class ChatSortingTest {
     }
 
     @Test
+    fun `a chat with no messages left stays out of the list, unless I was typing there`() {
+        // A group picture message is first filed under its sender alone, until it downloads
+        // and moves to the group; Android leaves that one-person chat behind, empty.
+        val leftover = chat(1, vera).copy(empty = true)
+        val typing = chat(2, sam).copy(empty = true, draft = "see you at")
+        val real = chat(3, Person("4695550133"))
+        assertEquals(listOf(3L, 2L), ChatSorting.inTab(listOf(leftover, typing, real), ChatTab.PEOPLE).map { it.threadId })
+        assertFalse(ChatSorting.listed(leftover.copy(archived = true)))
+    }
+
+    @Test
     fun `short codes and named senders are automatic, phone numbers aren't`() {
         assertTrue(ChatSorting.isAutomated("262966"))
         assertTrue(ChatSorting.isAutomated("Chase"))
