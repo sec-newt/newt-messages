@@ -150,7 +150,8 @@ object Mms {
                 put(Telephony.Mms.MESSAGE_BOX, Telephony.Mms.MESSAGE_BOX_OUTBOX)
                 put(Telephony.Mms.DATE, System.currentTimeMillis() / 1000)
             },
-            null, null,
+            null,
+            null,
         )
         transmit(context, message, bytes, subscription)
         Log.i(TAG, "Sending an MMS again")
@@ -235,7 +236,11 @@ object Mms {
 
     private fun alreadyHave(context: Context, location: String): Boolean =
         context.contentResolver.query(
-            Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms._ID), "${Telephony.Mms.CONTENT_LOCATION} = ?", arrayOf(location), null,
+            Telephony.Mms.CONTENT_URI,
+            arrayOf(Telephony.Mms._ID),
+            "${Telephony.Mms.CONTENT_LOCATION} = ?",
+            arrayOf(location),
+            null,
         )?.use { it.count > 0 } ?: false
 
     fun threadOf(context: Context, uri: Uri): Long? =
@@ -265,12 +270,17 @@ class MmsResultReceiver : BroadcastReceiver() {
             try {
                 when (intent.action) {
                     DOWNLOADED -> Mms.onDownloaded(
-                        context, ok, file, Uri.parse(intent.getStringExtra(EXTRA_NOTICE) ?: return@thread),
+                        context,
+                        ok,
+                        file,
+                        Uri.parse(intent.getStringExtra(EXTRA_NOTICE) ?: return@thread),
                         intent.getIntExtra(EXTRA_SUBSCRIPTION, -1),
                     )
                     // The carrier can take the message and still refuse it in its reply.
                     SENT -> Mms.onSent(
-                        context, ok && Mms.carrierAccepted(intent.getByteArrayExtra(SmsManager.EXTRA_MMS_DATA)), file,
+                        context,
+                        ok && Mms.carrierAccepted(intent.getByteArrayExtra(SmsManager.EXTRA_MMS_DATA)),
+                        file,
                         Uri.parse(intent.getStringExtra(EXTRA_MESSAGE) ?: return@thread),
                     )
                     ACKNOWLEDGED -> File(File(context.cacheDir, "mms"), file).delete()

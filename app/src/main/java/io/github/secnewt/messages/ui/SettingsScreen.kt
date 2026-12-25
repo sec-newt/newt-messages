@@ -5,26 +5,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.secnewt.messages.settings.MessagesSettings
 import io.github.secnewt.messages.settings.ReactionNotify
 import io.github.secnewt.messages.settings.SpeakMode
@@ -57,7 +57,10 @@ fun SettingsScreen(
             title = { Text("Unblock $shown?") },
             text = { Text("Their texts and calls come through again, here and in Newt Phone.", style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { onUnblock(number); unblocking = null }, modifier = Modifier.heightIn(min = 56.dp)) {
+                androidx.compose.material3.TextButton(onClick = {
+                    onUnblock(number)
+                    unblocking = null
+                }, modifier = Modifier.heightIn(min = 56.dp)) {
                     Text("Unblock", style = MaterialTheme.typography.titleMedium)
                 }
             },
@@ -149,7 +152,7 @@ fun SettingsScreen(
             item {
                 NewtSettingsCard("About", icon = Icons.Filled.Info) {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Newt Messages ${version}".trim(), style = MaterialTheme.typography.titleMedium)
+                        Text("Newt Messages $version".trim(), style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Texts and picture messages stay on this phone and go out only as texts. No internet, no ads, no tracking.",
                             style = MaterialTheme.typography.bodyLarge,

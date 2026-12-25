@@ -29,8 +29,11 @@ object Speaker {
         val audio = context.getSystemService(AudioManager::class.java)
         val headphones = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
             it.type in setOf(
-                AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET,
-                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLE_HEADSET,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
             )
         }
         val dnd = context.getSystemService(NotificationManager::class.java).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
@@ -54,8 +57,18 @@ object Speaker {
             stop()
             var started: TextToSpeech? = null
             var told = false
-            val tell = { ok: Boolean -> if (!told) { told = true; done(ok) } }
-            val give = Runnable { if (engine === started) { stop(); tell(false) } }
+            val tell = { ok: Boolean ->
+                if (!told) {
+                    told = true
+                    done(ok)
+                }
+            }
+            val give = Runnable {
+                if (engine === started) {
+                    stop()
+                    tell(false)
+                }
+            }
             started = TextToSpeech(app) { status ->
                 val voice = started ?: return@TextToSpeech
                 if (engine !== voice) return@TextToSpeech
@@ -77,15 +90,25 @@ object Speaker {
                     override fun onStart(id: String?) = Unit
                     override fun onDone(id: String?) {
                         Log.i(TAG, "Spoke")
-                        main.post { tell(true); if (engine === voice) stop() }
+                        main.post {
+                            tell(true)
+                            if (engine === voice) stop()
+                        }
                     }
+
                     @Deprecated("Replaced by onError(String, Int)")
                     override fun onError(id: String?) {
-                        main.post { tell(false); if (engine === voice) stop() }
+                        main.post {
+                            tell(false)
+                            if (engine === voice) stop()
+                        }
                     }
                     override fun onError(id: String?, errorCode: Int) {
                         Log.w(TAG, "The voice couldn't speak (error $errorCode)")
-                        main.post { tell(false); if (engine === voice) stop() }
+                        main.post {
+                            tell(false)
+                            if (engine === voice) stop()
+                        }
                     }
                 })
                 if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "message") != TextToSpeech.SUCCESS) {

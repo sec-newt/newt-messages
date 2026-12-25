@@ -22,7 +22,10 @@ object ShareOut {
      * [link] turns the copy into an address the chosen app is allowed to read.
      */
     fun intent(
-        context: Context, from: String, name: String, type: String,
+        context: Context,
+        from: String,
+        name: String,
+        type: String,
         link: (File) -> Uri = { FileProvider.getUriForFile(context, context.packageName + ".mmsfiles", it) },
     ): Intent? = try {
         val folder = File(context.cacheDir, "share")

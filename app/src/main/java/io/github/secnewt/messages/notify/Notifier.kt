@@ -9,7 +9,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.app.Person as NotificationPerson
 import androidx.core.app.RemoteInput
 import io.github.secnewt.messages.MainActivity
 import io.github.secnewt.messages.R
@@ -22,6 +21,7 @@ import io.github.secnewt.messages.settings.SettingsStore
 import io.github.secnewt.messages.settings.Speaker
 import io.github.secnewt.messages.settings.Speaking
 import io.github.secnewt.messages.sms.MessageStore
+import androidx.core.app.Person as NotificationPerson
 
 /**
  * The app's notifications. One per chat, listing its unread texts, with Reply, Mark read and
@@ -97,7 +97,9 @@ class Notifier(private val context: Context) {
             builder.setShortcutId(id).setLocusId(androidx.core.content.LocusIdCompat(id))
         }
         lockScreen(
-            builder, CHANNEL_MESSAGES, chat?.title ?: people.joinToString(", ") { it.shownName },
+            builder,
+            CHANNEL_MESSAGES,
+            chat?.title ?: people.joinToString(", ") { it.shownName },
             if (unread.size == 1) "New message" else "${unread.size} new messages",
         )
         // Replying works for groups too: the reply goes to everyone, as a group message.
@@ -199,15 +201,18 @@ class Notifier(private val context: Context) {
     }
 
     private fun open(threadId: Long): PendingIntent = PendingIntent.getActivity(
-        context, threadId.toInt(),
+        context,
+        threadId.toInt(),
         Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_THREAD, threadId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
     private fun markRead(threadId: Long) = NotificationCompat.Action.Builder(
-        0, "Mark read",
+        0,
+        "Mark read",
         PendingIntent.getBroadcast(
-            context, threadId.toInt(),
+            context,
+            threadId.toInt(),
             Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.MARK_READ).putExtra(ActionReceiver.EXTRA_THREAD, threadId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         ),
@@ -217,7 +222,8 @@ class Notifier(private val context: Context) {
         val input = RemoteInput.Builder(ActionReceiver.EXTRA_REPLY).setLabel("Reply").build()
         // Mutable: Android puts the typed reply into it.
         val intent = PendingIntent.getBroadcast(
-            context, threadId.toInt(),
+            context,
+            threadId.toInt(),
             Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.REPLY)
                 .putExtra(ActionReceiver.EXTRA_THREAD, threadId),
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -230,9 +236,11 @@ class Notifier(private val context: Context) {
     }
 
     private fun copy(code: String) = NotificationCompat.Action.Builder(
-        0, "Copy $code",
+        0,
+        "Copy $code",
         PendingIntent.getBroadcast(
-            context, code.hashCode(),
+            context,
+            code.hashCode(),
             Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.COPY_CODE).putExtra(ActionReceiver.EXTRA_CODE, code),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         ),

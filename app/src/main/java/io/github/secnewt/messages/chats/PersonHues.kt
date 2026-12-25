@@ -58,14 +58,22 @@ object ChatColors {
         // Sorted, so the same group always comes out the same however Android lists it.
         val everyone = people.distinctBy { key(it.address) }.sortedBy { key(it.address) }
         for (person in everyone) {
-            picked[key(person.address)]?.let { result[key(person.address)] = it; taken += it }
+            picked[key(person.address)]?.let {
+                result[key(person.address)] = it
+                taken += it
+            }
         }
         val rest = everyone.filter { key(it.address) !in result }
         // Everyone whose own color is free keeps it first, so a clash only moves the later one.
         val bumped = mutableListOf<Person>()
         for (person in rest) {
             val own = PersonHue.fromName(person.colorName)
-            if (own in taken) bumped += person else { result[key(person.address)] = own; taken += own }
+            if (own in taken) {
+                bumped += person
+            } else {
+                result[key(person.address)] = own
+                taken += own
+            }
         }
         for (person in bumped) {
             val own = PersonHue.fromName(person.colorName)

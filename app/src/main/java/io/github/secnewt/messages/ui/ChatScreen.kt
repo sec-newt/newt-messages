@@ -1,49 +1,39 @@
 package io.github.secnewt.messages.ui
 
-import io.github.secnewt.ui.newtStripe
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.heading
-import kotlinx.coroutines.launch
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.ui.text.withLink
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.verticalScroll
-import io.github.secnewt.messages.chats.Links
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,22 +43,32 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.secnewt.messages.chats.Chat
+import io.github.secnewt.messages.chats.Links
 import io.github.secnewt.messages.chats.Message
 import io.github.secnewt.messages.chats.SendStatus
 import io.github.secnewt.ui.ScreenHeader
 import io.github.secnewt.ui.neonFieldColors
+import io.github.secnewt.ui.newtStripe
+import kotlinx.coroutines.launch
 
 /**
  * One chat. In groups each person's name sits above their message in their own color, and
@@ -149,6 +149,7 @@ fun ChatScreen(
             }
         }
     }
+
     @Suppress("NAME_SHADOWING")
     val messages = if (pendingDelete.isEmpty()) messages else messages.filterNot { it.id in pendingDelete }
 
@@ -161,7 +162,12 @@ fun ChatScreen(
         if (q.isEmpty()) emptyList() else messages.filter { it.body.contains(q, ignoreCase = true) }.map { it.id }.asReversed()
     }
     if (findAt >= found.size) findAt = 0
-    if (finding) androidx.activity.compose.BackHandler { finding = false; findQuery = "" }
+    if (finding) {
+        androidx.activity.compose.BackHandler {
+            finding = false
+            findQuery = ""
+        }
+    }
     var acting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Message?>(null) }
     var reactionsOf by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Message?>(null) }
     var selecting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Message?>(null) }
@@ -173,22 +179,64 @@ fun ChatScreen(
     number?.let { shown ->
         NumberActionsSheet(
             shown,
-            onCall = onCallNumber?.let { call -> { number = null; call(shown) } },
-            onText = onTextNumber?.let { text -> { number = null; text(shown) } },
-            onAddToContacts = onAddNumberToContacts?.let { add -> { number = null; add(shown) } },
+            onCall = onCallNumber?.let { call ->
+                {
+                    number = null
+                    call(shown)
+                }
+            },
+            onText = onTextNumber?.let { text ->
+                {
+                    number = null
+                    text(shown)
+                }
+            },
+            onAddToContacts = onAddNumberToContacts?.let { add ->
+                {
+                    number = null
+                    add(shown)
+                }
+            },
             onDismiss = { number = null },
         )
     }
     acting?.let { message ->
         MessageActionsSheet(
             message,
-            onReact = onReact?.let { react -> { emoji: String -> acting = null; react(message, emoji) } },
-            onSelect = { acting = null; selecting = message },
-            onForward = onForward?.let { forward -> { acting = null; forward(message) } },
-            onDetails = if (loadDetails != null) ({ acting = null; detailsOf = message }) else null,
+            onReact = onReact?.let { react ->
+                { emoji: String ->
+                    acting = null
+                    react(message, emoji)
+                }
+            },
+            onSelect = {
+                acting = null
+                selecting = message
+            },
+            onForward = onForward?.let { forward ->
+                {
+                    acting = null
+                    forward(message)
+                }
+            },
+            onDetails = if (loadDetails != null) {
+                (
+                    {
+                        acting = null
+                        detailsOf = message
+                    }
+                    )
+            } else {
+                null
+            },
             // Who, which day and what time: the bubble may not show its own time.
             sent = "${message.from?.shownName ?: "You"}, ${io.github.secnewt.messages.chats.Timeline.day(message.timeMillis, now ?: System.currentTimeMillis())} ${time(message.timeMillis)}",
-            onDelete = deleteWithUndo?.let { delete -> { acting = null; delete(message) } },
+            onDelete = deleteWithUndo?.let { delete ->
+                {
+                    acting = null
+                    delete(message)
+                }
+            },
             onDismiss = { acting = null },
         )
     }
@@ -205,7 +253,16 @@ fun ChatScreen(
             onClose = { viewing = null },
             onSave = onSave?.let { save -> { save(uri, "picture", "image/jpeg") } },
             onShare = onShare?.let { share -> { share(uri, "picture", "image/jpeg") } },
-            onForward = if (message != null && onForward != null) ({ viewing = null; onForward(message) }) else null,
+            onForward = if (message != null && onForward != null) {
+                (
+                    {
+                        viewing = null
+                        onForward(message)
+                    }
+                    )
+            } else {
+                null
+            },
             onReact = if (message != null && onReact != null && io.github.secnewt.messages.reactions.Reactions.canReact(message)) {
                 { emoji -> onReact(message, emoji) }
             } else {
@@ -233,18 +290,28 @@ fun ChatScreen(
         topBar = {
             if (finding) {
                 FindBar(
-                    findQuery, onQuery = { findQuery = it; findAt = 0 }, count = found.size, at = findAt, more = onShowOlder != null,
+                    findQuery,
+                    onQuery = {
+                        findQuery = it
+                        findAt = 0
+                    },
+                    count = found.size,
+                    at = findAt,
+                    more = onShowOlder != null,
                     onOlder = { if (found.isNotEmpty()) findAt = (findAt + 1) % found.size },
                     onNewer = { if (found.isNotEmpty()) findAt = (findAt - 1 + found.size) % found.size },
-                    onClose = { finding = false; findQuery = "" },
+                    onClose = {
+                        finding = false
+                        findQuery = ""
+                    },
                 )
             } else {
-            // ← the chat's name, then two plain icons: Find and the chat's details. At large text
-            // the name wraps instead of pushing the icons off screen.
-            TopBar(chat.shortTitle, onBack) {
-                BarAction(Icons.Filled.Search, "Find in this chat") { finding = true }
-                if (onDetails != null) BarAction(Icons.Filled.Info, if (chat.isGroup) "Group details" else "Chat details", onClick = onDetails)
-            }
+                // ← the chat's name, then two plain icons: Find and the chat's details. At large text
+                // the name wraps instead of pushing the icons off screen.
+                TopBar(chat.shortTitle, onBack) {
+                    BarAction(Icons.Filled.Search, "Find in this chat") { finding = true }
+                    if (onDetails != null) BarAction(Icons.Filled.Info, if (chat.isGroup) "Group details" else "Chat details", onClick = onDetails)
+                }
             }
         },
         bottomBar = {
@@ -294,9 +361,11 @@ fun ChatScreen(
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         // Who sent what, grouped: the name once, the picture and time once, a line between days.
         val clock by androidx.compose.runtime.produceState(now ?: System.currentTimeMillis(), now) {
-            if (now == null) while (true) {
-                kotlinx.coroutines.delay(60_000)
-                value = System.currentTimeMillis()
+            if (now == null) {
+                while (true) {
+                    kotlinx.coroutines.delay(60_000)
+                    value = System.currentTimeMillis()
+                }
             }
         }
         // Worked out again only when the messages or the day change, not on every keystroke.
@@ -320,49 +389,49 @@ fun ChatScreen(
             current?.let { id -> order.indexOf(id).takeIf { it >= 0 }?.let { list.animateScrollToItem(it) } }
         }
         Box(Modifier.fillMaxSize().padding(padding)) {
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            reverseLayout = true,
-        ) {
-            // Newest first, since the list is drawn bottom-up; a day's line goes after (above) its first message.
-            for (i in messages.indices.reversed()) {
-                val message = messages[i]
-                val place = places[i]
-                item(key = message.id) {
-                Bubble(
-                    message, hue = message.from?.let(chat::hue), showName = chat.isGroup, time = time(message.timeMillis),
-                    first = place.first, last = place.last, showTime = timeShown[i],
-                    onDownload = { onDownload(message) }, onOpenPicture = { viewing = it }, onSave = onSave,
-                    onOptions = { acting = message },
-                    onShowReactions = { reactionsOf = message },
-                    onNumber = { number = it },
-                    onPlayVideo = { video = it },
-                    highlight = findQuery.trim().takeIf { finding && it.isNotEmpty() },
-                    onCopyCode = onCopyCode,
-                    showStatus = message.id == newestMine || message.status == SendStatus.SENDING || message.status.failed,
-                    onRetry = onRetry?.let { retry -> { retry(message) } },
-                )
+            LazyColumn(
+                state = list,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                reverseLayout = true,
+            ) {
+                // Newest first, since the list is drawn bottom-up; a day's line goes after (above) its first message.
+                for (i in messages.indices.reversed()) {
+                    val message = messages[i]
+                    val place = places[i]
+                    item(key = message.id) {
+                        Bubble(
+                            message, hue = message.from?.let(chat::hue), showName = chat.isGroup, time = time(message.timeMillis),
+                            first = place.first, last = place.last, showTime = timeShown[i],
+                            onDownload = { onDownload(message) }, onOpenPicture = { viewing = it }, onSave = onSave,
+                            onOptions = { acting = message },
+                            onShowReactions = { reactionsOf = message },
+                            onNumber = { number = it },
+                            onPlayVideo = { video = it },
+                            highlight = findQuery.trim().takeIf { finding && it.isNotEmpty() },
+                            onCopyCode = onCopyCode,
+                            showStatus = message.id == newestMine || message.status == SendStatus.SENDING || message.status.failed,
+                            onRetry = onRetry?.let { retry -> { retry(message) } },
+                        )
+                    }
+                    place.day?.let { day -> item(key = "day-${message.id}") { DayLine(day) } }
                 }
-                place.day?.let { day -> item(key = "day-${message.id}") { DayLine(day) } }
-            }
-            // At the top, above the oldest message shown (the list is drawn bottom-up).
-            if (onShowOlder != null) {
-                item(key = "older") {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.OutlinedButton(onClick = onShowOlder, modifier = Modifier.heightIn(min = 56.dp)) {
-                            Text("Show older messages", style = MaterialTheme.typography.titleMedium)
+                // At the top, above the oldest message shown (the list is drawn bottom-up).
+                if (onShowOlder != null) {
+                    item(key = "older") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            androidx.compose.material3.OutlinedButton(onClick = onShowOlder, modifier = Modifier.heightIn(min = 56.dp)) {
+                                Text("Show older messages", style = MaterialTheme.typography.titleMedium)
+                            }
                         }
                     }
                 }
             }
-        }
-        if (away) {
-            JumpToNewest(unseen, Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-                scope.launch { list.animateScrollToItem(0) }
+            if (away) {
+                JumpToNewest(unseen, Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+                    scope.launch { list.animateScrollToItem(0) }
+                }
             }
-        }
         }
     }
 }
@@ -423,9 +492,28 @@ private fun Bubble(
     val canRetry = status?.failed == true && onRetry != null
     // Tap or long-press for react / copy / forward / delete; screen readers get it as an action too.
     val options = listOfNotNull(
-        onOptions?.let { open -> androidx.compose.ui.semantics.CustomAccessibilityAction("Message options") { open(); true } },
-        if (message.reactions.isNotEmpty()) androidx.compose.ui.semantics.CustomAccessibilityAction("See who reacted") { onShowReactions(); true } else null,
-        if (canRetry) androidx.compose.ui.semantics.CustomAccessibilityAction("Try again") { onRetry?.invoke(); true } else null,
+        onOptions?.let { open ->
+            androidx.compose.ui.semantics.CustomAccessibilityAction("Message options") {
+                open()
+                true
+            }
+        },
+        if (message.reactions.isNotEmpty()) {
+            androidx.compose.ui.semantics.CustomAccessibilityAction("See who reacted") {
+                onShowReactions()
+                true
+            }
+        } else {
+            null
+        },
+        if (canRetry) {
+            androidx.compose.ui.semantics.CustomAccessibilityAction("Try again") {
+                onRetry?.invoke()
+                true
+            }
+        } else {
+            null
+        },
     ).ifEmpty { null }
     val who = message.from?.shownName
     // A sign-in code in it, worked out once per message, not on every redraw.
@@ -448,19 +536,24 @@ private fun Bubble(
             // A tap opens the options too (links, pictures and buttons inside keep their own taps).
             .then(if (onOptions != null) Modifier.pointerInput(onOptions) { detectTapGestures(onTap = { onOptions() }, onLongPress = { onOptions() }) } else Modifier)
             .then(
-            // Anything with its own button keeps its parts for screen readers (a sign-in code's Copy, too).
-            if (canRetry || message.waiting || message.images.isNotEmpty() || message.files.isNotEmpty() || Links.find(message.body).isNotEmpty() ||
-                (onCopyCode != null && code != null)
-            ) {
-                Modifier.semantics(mergeDescendants = false) { if (options != null) customActions = options }
-            } else {
-                Modifier.clearAndSetSemantics {
-                    contentDescription = spoken
-                    if (onOptions != null) onClick(label = "Message options") { onOptions(); true }
-                    if (options != null) customActions = options
-                }
-            },
-        ),
+                // Anything with its own button keeps its parts for screen readers (a sign-in code's Copy, too).
+                if (canRetry || message.waiting || message.images.isNotEmpty() || message.files.isNotEmpty() || Links.find(message.body).isNotEmpty() ||
+                    (onCopyCode != null && code != null)
+                ) {
+                    Modifier.semantics(mergeDescendants = false) { if (options != null) customActions = options }
+                } else {
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = spoken
+                        if (onOptions != null) {
+                            onClick(label = "Message options") {
+                                onOptions()
+                                true
+                            }
+                        }
+                        if (options != null) customActions = options
+                    }
+                },
+            ),
         horizontalArrangement = if (message.mine) Arrangement.End else Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -665,7 +758,8 @@ private fun MmsImage(uri: String, onLongPress: (() -> Unit)? = null, onOpen: () 
         AnimatedPicture(gif, onOpen = onOpen, onLongPress = onLongPress)
     } else if (loaded != null) {
         androidx.compose.foundation.Image(
-            loaded, contentDescription = "Picture",
+            loaded,
+            contentDescription = "Picture",
             modifier = Modifier
                 .widthIn(max = 260.dp)
                 .heightIn(max = 320.dp)
@@ -718,7 +812,8 @@ private fun AttachmentTile(file: io.github.secnewt.messages.chats.Attachment, on
             val loaded = image
             if (loaded != null) {
                 androidx.compose.foundation.Image(
-                    loaded, contentDescription = null,
+                    loaded,
+                    contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )

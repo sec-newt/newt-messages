@@ -62,10 +62,12 @@ object Outgoing {
             } else {
                 when (val made = io.github.secnewt.messages.ui.Videos.shrink(context.applicationContext, Uri.parse(video.uri), share)) {
                     is io.github.secnewt.messages.ui.Videos.Result.Made -> Mms.Part(made.bytes, "video/mp4", video.name.substringBeforeLast('.') + ".mp4")
-                    io.github.secnewt.messages.ui.Videos.Result.TooLong -> return "${video.name} is too long for a picture message. " +
-                        "About ${io.github.secnewt.messages.chats.VideoPlan.longestSeconds(share)} seconds fits."
-                    io.github.secnewt.messages.ui.Videos.Result.Failed -> return "Couldn't make ${video.name} small enough to send. " +
-                        "Try a shorter video."
+                    io.github.secnewt.messages.ui.Videos.Result.TooLong ->
+                        return "${video.name} is too long for a picture message. " +
+                            "About ${io.github.secnewt.messages.chats.VideoPlan.longestSeconds(share)} seconds fits."
+                    io.github.secnewt.messages.ui.Videos.Result.Failed ->
+                        return "Couldn't make ${video.name} small enough to send. " +
+                            "Try a shorter video."
                 }
             }
         }

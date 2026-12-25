@@ -1,15 +1,9 @@
 package io.github.secnewt.messages.ui
 
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -28,12 +25,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.runtime.getValue
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Badge
@@ -47,16 +38,24 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -125,7 +124,10 @@ fun ChatListScreen(
     }
     if (selecting) androidx.activity.compose.BackHandler { picked = emptyList() }
     confirming?.let { action ->
-        BulkConfirmDialog(action, pickedChats, onConfirm = { confirming = null; run(action) }, onCancel = { confirming = null })
+        BulkConfirmDialog(action, pickedChats, onConfirm = {
+            confirming = null
+            run(action)
+        }, onCancel = { confirming = null })
     }
 
     val searching = query.isNotBlank()
@@ -172,9 +174,15 @@ fun ChatListScreen(
                         singleLine = true,
                         colors = io.github.secnewt.ui.neonFieldColors(),
                         textStyle = MaterialTheme.typography.bodyLarge,
-                        trailingIcon = if (searching) ({
-                            androidx.compose.material3.TextButton(onClick = { onQuery("") }) { Text("Clear") }
-                        }) else null,
+                        trailingIcon = if (searching) {
+                            (
+                                {
+                                    androidx.compose.material3.TextButton(onClick = { onQuery("") }) { Text("Clear") }
+                                }
+                                )
+                        } else {
+                            null
+                        },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     )
                 }
@@ -187,7 +195,8 @@ fun ChatListScreen(
                     item { ArchiveHelp(archiveHelp, onArchiveHelpDone) }
                     items(archived, key = { it.threadId }) { chat ->
                         ChatRow(
-                            chat, time(chat.lastTimeMillis),
+                            chat,
+                            time(chat.lastTimeMillis),
                             picked = if (onBulk != null) chat.threadId in picked else null,
                             onLongPress = if (onBulk != null) ({ toggle(chat) }) else null,
                         ) { if (selecting) toggle(chat) else onOpen(chat) }
@@ -217,7 +226,8 @@ fun ChatListScreen(
                         }
                         items(shown, key = { it.threadId }) { chat ->
                             ChatRow(
-                                chat, time(chat.lastTimeMillis),
+                                chat,
+                                time(chat.lastTimeMillis),
                                 picked = if (onBulk != null) chat.threadId in picked else null,
                                 onLongPress = if (onBulk != null) ({ toggle(chat) }) else null,
                             ) { if (selecting) toggle(chat) else onOpen(chat) }
@@ -270,9 +280,15 @@ private fun ArchiveHelp(full: Boolean, onDone: () -> Unit) {
 
 /** What can be done to several picked chats at once. */
 enum class BulkAction(val label: String, val confirm: Boolean) {
-    PIN("Pin", false), UNPIN("Unpin", false), MUTE("Mute", false), UNMUTE("Unmute", false),
-    MARK_READ("Mark read", false), ARCHIVE("Archive", false), UNARCHIVE("Unarchive", false),
-    BLOCK("Block", true), DELETE("Delete", true),
+    PIN("Pin", false),
+    UNPIN("Unpin", false),
+    MUTE("Mute", false),
+    UNMUTE("Unmute", false),
+    MARK_READ("Mark read", false),
+    ARCHIVE("Archive", false),
+    UNARCHIVE("Unarchive", false),
+    BLOCK("Block", true),
+    DELETE("Delete", true),
 }
 
 /**
@@ -314,7 +330,10 @@ internal fun SelectionBar(picked: List<Chat>, onAction: (BulkAction) -> Unit, on
                             leadingIcon = {
                                 Icon(icon, contentDescription = null, tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                             },
-                            onClick = { menu = false; onAction(action) },
+                            onClick = {
+                                menu = false
+                                onAction(action)
+                            },
                             modifier = Modifier.heightIn(min = 56.dp),
                         )
                     item(if (picked.all { it.pinned }) BulkAction.UNPIN else BulkAction.PIN, NewtIcons.Pin)
@@ -371,7 +390,9 @@ private fun SearchResults(chats: List<Chat>, query: String, hits: List<io.github
         items(hits.mapNotNull { hit -> chats.firstOrNull { it.threadId == hit.threadId }?.let { hit to it } }) { (hit, chat) ->
             ChatRow(
                 chat.copy(lastMessage = io.github.secnewt.messages.chats.Search.excerpt(hit.body, query), unread = 0, pinned = false),
-                time(hit.timeMillis), picked = null, onLongPress = null,
+                time(hit.timeMillis),
+                picked = null,
+                onLongPress = null,
             ) { onOpen(chat) }
             HorizontalDivider()
         }
@@ -427,9 +448,19 @@ private fun ChatRow(chat: Chat, time: String, picked: Boolean?, onLongPress: (()
             )
             .clearAndSetSemantics {
                 contentDescription = spoken
-                onClick(label = "Open chat") { onClick(); true }
+                onClick(label = "Open chat") {
+                    onClick()
+                    true
+                }
                 // Screen readers get picking as an action, since a long press is hard to find.
-                if (onLongPress != null) customActions = listOf(CustomAccessibilityAction(if (picked == true) "Unpick" else "Pick") { onLongPress(); true })
+                if (onLongPress != null) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(if (picked == true) "Unpick" else "Pick") {
+                            onLongPress()
+                            true
+                        },
+                    )
+                }
             }
             .padding(end = 4.dp),
     ) {
@@ -515,7 +546,8 @@ fun Avatar(name: String, photo: String?, size: Int = 48, color: Color? = null) {
         Initial(name, size, color)
     } else {
         androidx.compose.foundation.Image(
-            loaded, contentDescription = null,
+            loaded,
+            contentDescription = null,
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
             modifier = Modifier.size(size.dp).clip(CircleShape),
         )

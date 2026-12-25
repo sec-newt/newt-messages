@@ -46,7 +46,10 @@ data class MessageDetails(
                 Addressee(person(number), me = mine.any { same(number, it) })
             }
             fun list(vararg kinds: Int) = rows.filter { it.second in kinds }.map { it.first }
-                .fold(mutableListOf<String>()) { out, n -> if (out.none { same(it, n) }) out += n; out }
+                .fold(mutableListOf<String>()) { out, n ->
+                    if (out.none { same(it, n) }) out += n
+                    out
+                }
                 .map(::entry)
             return Triple(list(FROM).firstOrNull(), list(TO), list(CC, BCC))
         }

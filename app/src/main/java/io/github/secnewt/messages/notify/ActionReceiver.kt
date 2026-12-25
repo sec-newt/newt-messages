@@ -71,7 +71,10 @@ class ActionReceiver : BroadcastReceiver() {
 
     private fun scheduleClear(context: Context) {
         val clear = PendingIntent.getBroadcast(
-            context, 0, Intent(context, ActionReceiver::class.java).setAction(CLEAR_CODE), PendingIntent.FLAG_IMMUTABLE,
+            context,
+            0,
+            Intent(context, ActionReceiver::class.java).setAction(CLEAR_CODE),
+            PendingIntent.FLAG_IMMUTABLE,
         )
         // Roughly two minutes; it doesn't need to be exact.
         context.getSystemService(AlarmManager::class.java)

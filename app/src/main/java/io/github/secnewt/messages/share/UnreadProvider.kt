@@ -23,7 +23,8 @@ class UnreadProvider : ContentProvider() {
         // Tell readers when messages change, while this process is running.
         try {
             context.contentResolver.registerContentObserver(
-                Telephony.MmsSms.CONTENT_URI, true,
+                Telephony.MmsSms.CONTENT_URI,
+                true,
                 object : ContentObserver(Handler(Looper.getMainLooper())) {
                     override fun onChange(selfChange: Boolean) {
                         context.contentResolver.notifyChange(countUri(context.packageName), null)

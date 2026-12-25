@@ -1,41 +1,41 @@
 package io.github.secnewt.messages.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import io.github.secnewt.messages.chats.Chat
 import io.github.secnewt.messages.chats.ChatTab
 import io.github.secnewt.test.newtScreenshot
-import org.junit.Assert.assertEquals
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsOff
 import io.github.secnewt.ui.NewtTheme
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertHeightIsAtLeast
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,14 +56,18 @@ class ChatScreensTest {
     }
 
     @Test fun peopleDark() = composeRule.newtScreenshot("chats-people-dark", dark = true, content = list(ChatTab.PEOPLE))
+
     @Test fun peopleLight() = composeRule.newtScreenshot("chats-people-light", dark = false, content = list(ChatTab.PEOPLE))
+
     @Test fun peopleLargeText() = composeRule.newtScreenshot("chats-people-200pct", dark = true, fontScale = 2f, content = list(ChatTab.PEOPLE))
+
     @Test
     fun peopleWithNewMessageButton() = composeRule.newtScreenshot("chats-people-new-dark", dark = true) {
         ChatListScreen(SampleChats.chats, ChatTab.PEOPLE, onTab = {}, onOpen = {}, time = SampleChats.time, onNewChat = {})
     }
 
     @Test fun groupsDark() = composeRule.newtScreenshot("chats-groups-dark", dark = true, content = list(ChatTab.GROUPS))
+
     @Test fun codesLight() = composeRule.newtScreenshot("chats-codes-light", dark = false, content = list(ChatTab.CODES))
 
     @Test
@@ -77,11 +81,15 @@ class ChatScreensTest {
 
     /** Black ICE: the colors Newt Home shares with `ice on`. */
     @Test fun peopleIce() = composeRule.newtScreenshot("chats-people-ice", dark = true, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }, content = list(ChatTab.PEOPLE))
+
     @Test fun groupChatIce() = composeRule.newtScreenshot("chat-group-ice", dark = true, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }, content = family)
+
     @Test fun groupChatIceLargeText() = composeRule.newtScreenshot("chat-group-ice-200pct", dark = true, fontScale = 2f, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }, content = family)
 
     @Test fun groupChatDark() = composeRule.newtScreenshot("chat-group-dark", dark = true, content = family)
+
     @Test fun groupChatLight() = composeRule.newtScreenshot("chat-group-light", dark = false, content = family)
+
     @Test fun groupChatLargeText() = composeRule.newtScreenshot("chat-group-200pct", dark = false, fontScale = 2f, content = family)
 
     /** An unnamed group of eleven: the top shows two people and a count, not all eleven. */
@@ -134,8 +142,14 @@ class ChatScreensTest {
         composeRule.setContent {
             io.github.secnewt.ui.NewtTheme(darkTheme = true) {
                 ChatScreen(
-                    SampleChats.family, SampleChats.familyMessages, draft = "", onDraftChange = {}, onSend = {}, onBack = {},
-                    time = SampleChats.time, onDownload = { retried = it.id },
+                    SampleChats.family,
+                    SampleChats.familyMessages,
+                    draft = "",
+                    onDraftChange = {},
+                    onSend = {},
+                    onBack = {},
+                    time = SampleChats.time,
+                    onDownload = { retried = it.id },
                 )
             }
         }
@@ -158,7 +172,9 @@ class ChatScreensTest {
     }
 
     @Test fun notSentDark() = composeRule.newtScreenshot("chat-not-sent-dark", dark = true, content = withProblems)
+
     @Test fun notSentLight() = composeRule.newtScreenshot("chat-not-sent-light", dark = false, content = withProblems)
+
     @Test fun notSentLargeText() = composeRule.newtScreenshot("chat-not-sent-200pct", dark = true, fontScale = 2f, content = withProblems)
 
     @Test
@@ -167,8 +183,14 @@ class ChatScreensTest {
         composeRule.setContent {
             io.github.secnewt.ui.NewtTheme(darkTheme = true) {
                 ChatScreen(
-                    SampleChats.chats[0], sendingProblems, draft = "", onDraftChange = {}, onSend = {}, onBack = {},
-                    time = SampleChats.time, onRetry = { retried = it.id },
+                    SampleChats.chats[0],
+                    sendingProblems,
+                    draft = "",
+                    onDraftChange = {},
+                    onSend = {},
+                    onBack = {},
+                    time = SampleChats.time,
+                    onRetry = { retried = it.id },
                 )
             }
         }
@@ -188,8 +210,14 @@ class ChatScreensTest {
         composeRule.setContent {
             io.github.secnewt.ui.NewtTheme(darkTheme = true) {
                 ChatScreen(
-                    SampleChats.chats[0], sendingProblems, draft = "", onDraftChange = {}, onSend = {}, onBack = {},
-                    time = SampleChats.time, onShowOlder = { asked = true },
+                    SampleChats.chats[0],
+                    sendingProblems,
+                    draft = "",
+                    onDraftChange = {},
+                    onSend = {},
+                    onBack = {},
+                    time = SampleChats.time,
+                    onShowOlder = { asked = true },
                 )
             }
         }
@@ -279,19 +307,26 @@ class ChatScreensTest {
         )
         ChatScreen(chat, messages, "", {}, {}, {}, SampleChats.time)
     }
+
     @Test fun clashingColorsAreToldApartDark() = composeRule.newtScreenshot("chat-church-dark", dark = true, content = church)
+
     @Test fun clashingColorsAreToldApartLight() = composeRule.newtScreenshot("chat-church-light", dark = false, content = church)
 
     private val picker = @androidx.compose.runtime.Composable {
         androidx.compose.material3.Surface {
             ColorPicker(
-                SampleChats.chats[4], SampleChats.pastor, onPick = { _, _ -> },
+                SampleChats.chats[4],
+                SampleChats.pastor,
+                onPick = { _, _ -> },
                 androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp),
             )
         }
     }
+
     @Test fun colorPickerDark() = composeRule.newtScreenshot("color-picker-dark", dark = true, content = picker)
+
     @Test fun colorPickerLight() = composeRule.newtScreenshot("color-picker-light", dark = false, content = picker)
+
     @Test fun colorPickerLargeText() = composeRule.newtScreenshot("color-picker-200pct", dark = false, fontScale = 2f, content = picker)
 
     @Test
@@ -311,6 +346,7 @@ class ChatScreensTest {
     }
 
     @Test fun groupDetailsDark() = composeRule.newtScreenshot("group-details-dark", dark = true) { Details() }
+
     @Test fun groupDetailsLargeText() = composeRule.newtScreenshot("group-details-200pct", dark = false, fontScale = 2f) { Details() }
 
     @Test
@@ -337,7 +373,12 @@ class ChatScreensTest {
         ChatScreen(
             SampleChats.chats[1],
             listOf(io.github.secnewt.messages.chats.Message(1, "Service times are on firstbaptist.church/visit or email office@church.org", 9 * SampleChats.HOUR, SampleChats.mom)),
-            draft = "", onDraftChange = {}, onSend = {}, onBack = {}, time = SampleChats.time, onDetails = {},
+            draft = "",
+            onDraftChange = {},
+            onSend = {},
+            onBack = {},
+            time = SampleChats.time,
+            onDetails = {},
         )
     }
 
@@ -375,6 +416,7 @@ class ChatScreensTest {
     )
 
     @Test fun newChatDark() = composeRule.newtScreenshot("new-chat-dark", dark = true) { NewChatScreen(contacts, onBack = {}, onStart = {}) }
+
     @Test fun newChatLargeText() = composeRule.newtScreenshot("new-chat-200pct", dark = false, fontScale = 2f) { NewChatScreen(contacts, onBack = {}, onStart = {}) }
 
     @Test
@@ -510,8 +552,14 @@ class ChatScreensTest {
         composeRule.setContent {
             NewtTheme(darkTheme = true) {
                 ChatListScreen(
-                    withArchive, ChatTab.PEOPLE, onTab = {}, onOpen = {}, time = SampleChats.time, onBulk = { _, _ -> },
-                    archiveHelp = help, onArchiveHelpDone = { help = false },
+                    withArchive,
+                    ChatTab.PEOPLE,
+                    onTab = {},
+                    onOpen = {},
+                    time = SampleChats.time,
+                    onBulk = { _, _ -> },
+                    archiveHelp = help,
+                    onArchiveHelpDone = { help = false },
                 )
             }
         }
@@ -545,6 +593,7 @@ class ChatScreensTest {
     @Test fun settingsDark() = composeRule.newtScreenshot("settings-dark", dark = true) {
         SettingsScreen(io.github.secnewt.messages.settings.MessagesSettings(), onChange = {}, onBack = {})
     }
+
     @Test fun settingsLargeText() = composeRule.newtScreenshot("settings-200pct", dark = false, fontScale = 2f) {
         SettingsScreen(io.github.secnewt.messages.settings.MessagesSettings(), onChange = {}, onBack = {})
     }
@@ -584,8 +633,13 @@ class ChatScreensTest {
     @Test
     fun searchResults() = composeRule.newtScreenshot("search-dark", dark = true) {
         ChatListScreen(
-            SampleChats.chats, ChatTab.PEOPLE, onTab = {}, onOpen = {}, time = SampleChats.time,
-            query = "vera", onQuery = {},
+            SampleChats.chats,
+            ChatTab.PEOPLE,
+            onTab = {},
+            onOpen = {},
+            time = SampleChats.time,
+            query = "vera",
+            onQuery = {},
             hits = listOf(io.github.secnewt.messages.chats.SearchHit(4, "Vera said the brisket is ready at six", 11 * SampleChats.HOUR)),
         )
     }
@@ -614,7 +668,11 @@ class ChatScreensTest {
         composeRule.setContent {
             io.github.secnewt.ui.NewtTheme(darkTheme = true) {
                 ChatListScreen(
-                    SampleChats.chats, ChatTab.PEOPLE, onTab = {}, onOpen = {}, time = SampleChats.time,
+                    SampleChats.chats,
+                    ChatTab.PEOPLE,
+                    onTab = {},
+                    onOpen = {},
+                    time = SampleChats.time,
                     onBulk = { action, picked -> did = action to picked.map { it.threadId } },
                 )
             }
@@ -650,6 +708,7 @@ class ChatScreensTest {
     @Test fun selectionBarDark() = composeRule.newtScreenshot("selection-bar-dark", dark = true) {
         SelectionBar(listOf(SampleChats.chats[0]), onAction = {}, onCancel = {})
     }
+
     @Test fun selectionBarLargeText() = composeRule.newtScreenshot("selection-bar-200pct", dark = false, fontScale = 2f) {
         SelectionBar(listOf(SampleChats.chats[0], SampleChats.chats[1]), onAction = {}, onCancel = {})
     }
@@ -700,8 +759,14 @@ class ChatScreensTest {
         composeRule.setContent {
             io.github.secnewt.ui.NewtTheme(darkTheme = true) {
                 ChatScreen(
-                    SampleChats.family, SampleChats.familyMessages, draft = "", onDraftChange = {}, onSend = {}, onBack = {},
-                    time = SampleChats.time, onAttach = { chosen = it },
+                    SampleChats.family,
+                    SampleChats.familyMessages,
+                    draft = "",
+                    onDraftChange = {},
+                    onSend = {},
+                    onBack = {},
+                    time = SampleChats.time,
+                    onAttach = { chosen = it },
                 )
             }
         }
@@ -807,20 +872,27 @@ class ChatScreensTest {
     }
 
     @Test fun selectedTextStandsOutDark() = composeRule.newtScreenshot("select-text-dark", dark = true, content = pickedText)
+
     @Test fun selectedTextStandsOutLight() = composeRule.newtScreenshot("select-text-light", dark = false, content = pickedText)
 
     @Test
     fun pickingWordsSelectsThem() {
         composeRule.setContent { io.github.secnewt.ui.NewtTheme(darkTheme = true) { pickedText() } }
         composeRule.onNodeWithText("Dr. Lee", substring = true)
-            .assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(
-                androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange, androidx.compose.ui.text.TextRange(20, 32),
-            ))
+            .assert(
+                androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange,
+                    androidx.compose.ui.text.TextRange(20, 32),
+                ),
+            )
             .performTextInputSelection(androidx.compose.ui.text.TextRange(0, 3))
         composeRule.onNodeWithText("Dr. Lee", substring = true)
-            .assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(
-                androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange, androidx.compose.ui.text.TextRange(0, 3),
-            ))
+            .assert(
+                androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange,
+                    androidx.compose.ui.text.TextRange(0, 3),
+                ),
+            )
         // Still read-only: the words never change.
         composeRule.onNodeWithText("Dr. Lee's office is 214-555-1234, open till 5").assertIsDisplayed()
     }
@@ -877,7 +949,9 @@ class ChatScreensTest {
             NewtTheme(darkTheme = true) {
                 androidx.compose.material3.Surface {
                     ColorPicker(
-                        SampleChats.chats[4], SampleChats.pastor, onPick = { h, e -> picked = h to e },
+                        SampleChats.chats[4],
+                        SampleChats.pastor,
+                        onPick = { h, e -> picked = h to e },
                         androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                     )
                 }
@@ -903,8 +977,14 @@ class ChatScreensTest {
         composeRule.setContent {
             NewtTheme(darkTheme = true) {
                 ChatScreen(
-                    SampleChats.family, SampleChats.familyMessages, draft = "", onDraftChange = {}, onSend = {}, onBack = {},
-                    time = SampleChats.time, onDetails = {},
+                    SampleChats.family,
+                    SampleChats.familyMessages,
+                    draft = "",
+                    onDraftChange = {},
+                    onSend = {},
+                    onBack = {},
+                    time = SampleChats.time,
+                    onDetails = {},
                 )
             }
         }
@@ -964,14 +1044,24 @@ class ChatScreensTest {
                 io.github.secnewt.messages.chats.Addressee(io.github.secnewt.messages.chats.Person("+19725550100"), me = true),
                 io.github.secnewt.messages.chats.Addressee(io.github.secnewt.messages.chats.Person("+12545550120", "Landon Thompson"), me = false),
             ),
-            sentMillis = 1_762_550_000_000, receivedMillis = 1_762_550_005_000,
+            sentMillis = 1_762_550_000_000,
+            receivedMillis = 1_762_550_005_000,
         )
         var asked: Long? = null
         composeRule.setContent {
             io.github.secnewt.ui.NewtTheme(darkTheme = true) {
                 ChatScreen(
-                    SampleChats.family, SampleChats.familyMessages, draft = "", onDraftChange = {}, onSend = {}, onBack = {}, time = SampleChats.time,
-                    loadDetails = { asked = it.id; details },
+                    SampleChats.family,
+                    SampleChats.familyMessages,
+                    draft = "",
+                    onDraftChange = {},
+                    onSend = {},
+                    onBack = {},
+                    time = SampleChats.time,
+                    loadDetails = {
+                        asked = it.id
+                        details
+                    },
                 )
             }
         }
@@ -981,8 +1071,11 @@ class ChatScreensTest {
         composeRule.waitForIdle()
         assertEquals(4L, asked)
         listOf(
-            "Picture or group message (MMS)", "Shilo Thompson · +12545550121", "Jerry · 9725550199",
-            "You · +19725550100", "Landon Thompson · +12545550120",
+            "Picture or group message (MMS)",
+            "Shilo Thompson · +12545550121",
+            "Jerry · 9725550199",
+            "You · +19725550100",
+            "Landon Thompson · +12545550120",
         ).forEach { composeRule.onNodeWithText(it).assertExists() }
         composeRule.onNodeWithText("Close").performClick()
         composeRule.onAllNodesWithText("Jerry · 9725550199").assertCountEquals(0)
@@ -1029,11 +1122,17 @@ class ChatScreensTest {
 
     private val media = listOf(
         io.github.secnewt.messages.chats.Message(
-            -20, "Look at the puppy", 10 * SampleChats.HOUR, SampleChats.vera,
+            -20,
+            "Look at the puppy",
+            10 * SampleChats.HOUR,
+            SampleChats.vera,
             files = listOf(io.github.secnewt.messages.chats.Attachment("content://test/video", "puppy.mp4", "video/mp4")),
         ),
         io.github.secnewt.messages.chats.Message(
-            -21, "", 11 * SampleChats.HOUR, SampleChats.vera,
+            -21,
+            "",
+            11 * SampleChats.HOUR,
+            SampleChats.vera,
             files = listOf(io.github.secnewt.messages.chats.Attachment("content://test/voice", "Audio Message.m4a", "audio/mp4")),
         ),
     )
@@ -1045,6 +1144,7 @@ class ChatScreensTest {
     }
 
     @Test fun mediaDark() = composeRule.newtScreenshot("chat-media-dark", dark = true, content = mediaChat)
+
     @Test fun mediaLargeText() = composeRule.newtScreenshot("chat-media-200pct", dark = false, fontScale = 2f, content = mediaChat)
 
     @Test

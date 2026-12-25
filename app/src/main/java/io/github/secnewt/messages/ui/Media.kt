@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,10 +42,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -92,7 +92,10 @@ internal fun VideoTile(file: Attachment, ink: Color, sent: String, onPlay: () ->
                 Modifier.combinedClickableCompat(onClick = onPlay, onLongClick = onLongPress, label = label),
             )
             // Read once, with when it was sent, so two videos don't sound the same.
-            .clearAndSetSemantics { contentDescription = "$label, $sent"; role = Role.Button },
+            .clearAndSetSemantics {
+                contentDescription = "$label, $sent"
+                role = Role.Button
+            },
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -102,7 +105,9 @@ internal fun VideoTile(file: Attachment, ink: Color, sent: String, onPlay: () ->
                 androidx.compose.foundation.Image(it, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
             }
             Icon(
-                Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White,
+                Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = Color.White,
                 modifier = Modifier.size(64.dp).background(Color.Black.copy(alpha = 0.7f), CircleShape).border(2.dp, Color.White, CircleShape).padding(8.dp),
             )
         }
@@ -144,7 +149,10 @@ internal fun VideoPlayer(file: Attachment, onClose: () -> Unit, onSave: (() -> U
                             VideoView(context).apply {
                                 setVideoURI(Uri.parse(file.uri))
                                 setOnCompletionListener { playing = false }
-                                setOnErrorListener { _, _, _ -> problem = true; true }
+                                setOnErrorListener { _, _, _ ->
+                                    problem = true
+                                    true
+                                }
                                 start()
                                 view = this
                             }
@@ -221,9 +229,22 @@ internal fun AudioRow(file: Attachment, ink: Color, sent: String) {
                         .build(),
                 )
                 setDataSource(context, Uri.parse(file.uri))
-                setOnCompletionListener { playing = false; at = 0; seekTo(0) }
-                setOnPreparedListener { ready -> loading = false; ready.start(); playing = true }
-                setOnErrorListener { _, _, _ -> loading = false; playing = false; problem = true; true }
+                setOnCompletionListener {
+                    playing = false
+                    at = 0
+                    seekTo(0)
+                }
+                setOnPreparedListener { ready ->
+                    loading = false
+                    ready.start()
+                    playing = true
+                }
+                setOnErrorListener { _, _, _ ->
+                    loading = false
+                    playing = false
+                    problem = true
+                    true
+                }
                 player = this
                 prepareAsync()
             }

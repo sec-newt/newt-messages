@@ -4,12 +4,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.provider.Telephony
+import io.github.secnewt.messages.chats.Addressee
 import io.github.secnewt.messages.chats.Attachment
 import io.github.secnewt.messages.chats.Chat
 import io.github.secnewt.messages.chats.GroupNames
 import io.github.secnewt.messages.chats.Message
 import io.github.secnewt.messages.chats.MessageDetails
-import io.github.secnewt.messages.chats.Addressee
 import io.github.secnewt.messages.chats.Person
 import io.github.secnewt.messages.chats.Previews
 import io.github.secnewt.messages.chats.SendStatus
@@ -25,6 +25,7 @@ import io.github.secnewt.messages.reactions.Reactions
 class MessageStore(private val context: Context) {
 
     private val resolver get() = context.contentResolver
+
     // Shared by the screens' background loads, so these caches must be safe across threads.
     private val known = java.util.concurrent.ConcurrentHashMap<String, Person>()
     private val groupNames = GroupNames(context)
@@ -86,13 +87,20 @@ class MessageStore(private val context: Context) {
 
     private fun rawSms(threadId: Long, limit: Int): List<Message> {
         val columns = arrayOf(
-            Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.STATUS,
+            Telephony.Sms._ID,
+            Telephony.Sms.ADDRESS,
+            Telephony.Sms.BODY,
+            Telephony.Sms.DATE,
+            Telephony.Sms.TYPE,
+            Telephony.Sms.STATUS,
         )
         val now = System.currentTimeMillis()
         // Not drafts: another app's unsent draft isn't a message anyone sent.
         return resolver.query(
-            Telephony.Sms.CONTENT_URI, columns,
-            "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}", arrayOf(threadId.toString()),
+            Telephony.Sms.CONTENT_URI,
+            columns,
+            "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}",
+            arrayOf(threadId.toString()),
             "${Telephony.Sms.DATE} DESC LIMIT $limit",
         )?.use { c ->
             buildList {
@@ -102,7 +110,10 @@ class MessageStore(private val context: Context) {
                     val date = c.getLong(3)
                     add(
                         Message(
-                            c.getLong(0), c.getString(2).orEmpty(), date, if (incoming) person(c.getString(1).orEmpty()) else null,
+                            c.getLong(0),
+                            c.getString(2).orEmpty(),
+                            date,
+                            if (incoming) person(c.getString(1).orEmpty()) else null,
                             status = SendStatus.ofSms(type, if (c.isNull(5)) -1 else c.getInt(5), date, now),
                         ),
                     )
@@ -120,7 +131,7 @@ class MessageStore(private val context: Context) {
             val incoming get() = box == Telephony.Mms.MESSAGE_BOX_INBOX
         }
         val rows = resolver.query(Telephony.Mms.CONTENT_URI, columns, where, arrayOf(threadId.toString()), "${Telephony.Mms.DATE} DESC LIMIT $limit")?.use { c ->
-            buildList { while (c.moveToNext()) add(Row(c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3) == PduHeadersNotification)) }
+            buildList { while (c.moveToNext()) add(Row(c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3) == PDU_HEADERS_NOTIFICATION)) }
         }.orEmpty()
         val now = System.currentTimeMillis()
         // Every message's words and files in one query, instead of one per message.
@@ -133,7 +144,11 @@ class MessageStore(private val context: Context) {
             Message(
                 -id,
                 if (waiting) "Picture or group message, not downloaded yet" else found.text,
-                row.date * 1000, from, images = found.images, files = found.files, waiting = waiting,
+                row.date * 1000,
+                from,
+                images = found.images,
+                files = found.files,
+                waiting = waiting,
                 status = SendStatus.ofMms(row.box, row.date * 1000, now),
             )
         }.asReversed()
@@ -152,10 +167,17 @@ class MessageStore(private val context: Context) {
             resolver.query(
                 Uri.parse("content://mms/part"),
                 arrayOf(
-                    Telephony.Mms.Part.MSG_ID, Telephony.Mms.Part._ID, Telephony.Mms.Part.CONTENT_TYPE, Telephony.Mms.Part.TEXT,
-                    Telephony.Mms.Part.FILENAME, Telephony.Mms.Part.NAME, Telephony.Mms.Part.CONTENT_LOCATION,
+                    Telephony.Mms.Part.MSG_ID,
+                    Telephony.Mms.Part._ID,
+                    Telephony.Mms.Part.CONTENT_TYPE,
+                    Telephony.Mms.Part.TEXT,
+                    Telephony.Mms.Part.FILENAME,
+                    Telephony.Mms.Part.NAME,
+                    Telephony.Mms.Part.CONTENT_LOCATION,
                 ),
-                "${Telephony.Mms.Part.MSG_ID} IN (${chunk.joinToString(",")})", null, null,
+                "${Telephony.Mms.Part.MSG_ID} IN (${chunk.joinToString(",")})",
+                null,
+                null,
             )?.use { c ->
                 while (c.moveToNext()) {
                     val mid = c.getLong(0)
@@ -186,8 +208,11 @@ class MessageStore(private val context: Context) {
 
     private fun mmsSender(mmsId: Long): String? = senders[mmsId] ?: run {
         resolver.query(
-            Uri.parse("content://mms/$mmsId/addr"), arrayOf(Telephony.Mms.Addr.ADDRESS),
-            "${Telephony.Mms.Addr.TYPE} = 137", null, null,
+            Uri.parse("content://mms/$mmsId/addr"),
+            arrayOf(Telephony.Mms.Addr.ADDRESS),
+            "${Telephony.Mms.Addr.TYPE} = 137",
+            null,
+            null,
         )?.use { if (it.moveToFirst()) it.getString(0) else null }?.also { senders[mmsId] = it }
     }
 
@@ -202,20 +227,34 @@ class MessageStore(private val context: Context) {
             val id = -message.id
             val times = resolver.query(
                 Uri.withAppendedPath(Telephony.Mms.CONTENT_URI, id.toString()),
-                arrayOf(Telephony.Mms.DATE, Telephony.Mms.DATE_SENT), null, null, null,
+                arrayOf(Telephony.Mms.DATE, Telephony.Mms.DATE_SENT),
+                null,
+                null,
+                null,
             )?.use { if (it.moveToFirst()) it.getLong(0) to it.getLong(1) else null } ?: return null
             val rows = resolver.query(
-                Uri.parse("content://mms/$id/addr"), arrayOf(Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE), null, null, null,
+                Uri.parse("content://mms/$id/addr"),
+                arrayOf(Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE),
+                null,
+                null,
+                null,
             )?.use { c -> buildList { while (c.moveToNext()) add(c.getString(0).orEmpty() to c.getInt(1)) } }.orEmpty()
             val (from, to, cc) = MessageDetails.sort(rows, mine, same, ::person)
             return MessageDetails(
-                picture = true, from = from, to = to, cc = cc,
-                sentMillis = times.second.takeIf { it > 0 }?.times(1000), receivedMillis = times.first * 1000,
+                picture = true,
+                from = from,
+                to = to,
+                cc = cc,
+                sentMillis = times.second.takeIf { it > 0 }?.times(1000),
+                receivedMillis = times.first * 1000,
             )
         }
         return resolver.query(
             Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, message.id.toString()),
-            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.TYPE, Telephony.Sms.DATE, Telephony.Sms.DATE_SENT), null, null, null,
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.TYPE, Telephony.Sms.DATE, Telephony.Sms.DATE_SENT),
+            null,
+            null,
+            null,
         )?.use { c ->
             if (!c.moveToFirst()) return@use null
             val them = Addressee(person(c.getString(0).orEmpty()), me = false)
@@ -251,8 +290,11 @@ class MessageStore(private val context: Context) {
     private fun unreadSms(threadId: Long): List<Message> {
         val columns = arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE)
         return resolver.query(
-            Telephony.Sms.Inbox.CONTENT_URI, columns,
-            "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.READ} = 0", arrayOf(threadId.toString()), "${Telephony.Sms.DATE} ASC",
+            Telephony.Sms.Inbox.CONTENT_URI,
+            columns,
+            "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.READ} = 0",
+            arrayOf(threadId.toString()),
+            "${Telephony.Sms.DATE} ASC",
         )?.use { c ->
             buildList {
                 while (c.moveToNext()) {
@@ -331,8 +373,11 @@ class MessageStore(private val context: Context) {
         val like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         val hits = mutableListOf<io.github.secnewt.messages.chats.SearchHit>()
         resolver.query(
-            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.THREAD_ID, Telephony.Sms.BODY, Telephony.Sms.DATE),
-            "${Telephony.Sms.BODY} LIKE ? ESCAPE '\\'", arrayOf(like), "${Telephony.Sms.DATE} DESC LIMIT $limit",
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(Telephony.Sms.THREAD_ID, Telephony.Sms.BODY, Telephony.Sms.DATE),
+            "${Telephony.Sms.BODY} LIKE ? ESCAPE '\\'",
+            arrayOf(like),
+            "${Telephony.Sms.DATE} DESC LIMIT $limit",
         )?.use { c ->
             while (c.moveToNext()) {
                 val body = c.getString(1).orEmpty()
@@ -340,15 +385,21 @@ class MessageStore(private val context: Context) {
             }
         }
         resolver.query(
-            Uri.parse("content://mms/part"), arrayOf(Telephony.Mms.Part.MSG_ID, Telephony.Mms.Part.TEXT),
-            "${Telephony.Mms.Part.CONTENT_TYPE} = 'text/plain' AND ${Telephony.Mms.Part.TEXT} LIKE ? ESCAPE '\\'", arrayOf(like), null,
+            Uri.parse("content://mms/part"),
+            arrayOf(Telephony.Mms.Part.MSG_ID, Telephony.Mms.Part.TEXT),
+            "${Telephony.Mms.Part.CONTENT_TYPE} = 'text/plain' AND ${Telephony.Mms.Part.TEXT} LIKE ? ESCAPE '\\'",
+            arrayOf(like),
+            null,
         )?.use { c ->
             while (c.moveToNext()) {
                 val body = c.getString(1).orEmpty()
                 if (Reactions.parse(body) != null) continue
                 resolver.query(
                     Uri.withAppendedPath(Telephony.Mms.CONTENT_URI, c.getLong(0).toString()),
-                    arrayOf(Telephony.Mms.THREAD_ID, Telephony.Mms.DATE), null, null, null,
+                    arrayOf(Telephony.Mms.THREAD_ID, Telephony.Mms.DATE),
+                    null,
+                    null,
+                    null,
                 )?.use { m -> if (m.moveToFirst()) hits += io.github.secnewt.messages.chats.SearchHit(m.getLong(0), body, m.getLong(1) * 1000) }
             }
         }
@@ -357,8 +408,11 @@ class MessageStore(private val context: Context) {
 
     /** Deletes one message (MMS messages have negative ids here). */
     fun deleteMessage(id: Long): Int =
-        if (id < 0) resolver.delete(Uri.withAppendedPath(Telephony.Mms.CONTENT_URI, (-id).toString()), null, null)
-        else resolver.delete(Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, id.toString()), null, null)
+        if (id < 0) {
+            resolver.delete(Uri.withAppendedPath(Telephony.Mms.CONTENT_URI, (-id).toString()), null, null)
+        } else {
+            resolver.delete(Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, id.toString()), null, null)
+        }
 
     /** Deletes a whole chat, texts and picture messages alike. */
     fun deleteChat(threadId: Long): Int =
@@ -399,7 +453,9 @@ class MessageStore(private val context: Context) {
                 android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
                 android.provider.ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY,
             ),
-            null, null, null,
+            null,
+            null,
+            null,
         )?.use { c ->
             buildMap {
                 while (c.moveToNext()) {
@@ -437,16 +493,20 @@ class MessageStore(private val context: Context) {
         val newest = mutableMapOf<Long, Long>()
         val stuck = System.currentTimeMillis() - SendStatus.STUCK_AFTER_MILLIS
         resolver.query(
-            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.THREAD_ID, Telephony.Sms.DATE),
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(Telephony.Sms.THREAD_ID, Telephony.Sms.DATE),
             "${Telephony.Sms.TYPE} = ${Telephony.Sms.MESSAGE_TYPE_FAILED} OR (${Telephony.Sms.TYPE} IN " +
                 "(${Telephony.Sms.MESSAGE_TYPE_OUTBOX}, ${Telephony.Sms.MESSAGE_TYPE_QUEUED}) AND ${Telephony.Sms.DATE} < $stuck)",
-            null, null,
+            null,
+            null,
         )?.use { c -> while (c.moveToNext()) newest.merge(c.getLong(0), c.getLong(1), ::maxOf) }
         resolver.query(
-            Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms.THREAD_ID, Telephony.Mms.DATE),
+            Telephony.Mms.CONTENT_URI,
+            arrayOf(Telephony.Mms.THREAD_ID, Telephony.Mms.DATE),
             "${Telephony.Mms.MESSAGE_BOX} = ${Telephony.Mms.MESSAGE_BOX_FAILED} OR " +
                 "(${Telephony.Mms.MESSAGE_BOX} = ${Telephony.Mms.MESSAGE_BOX_OUTBOX} AND ${Telephony.Mms.DATE} < ${stuck / 1000})",
-            null, null,
+            null,
+            null,
         )?.use { c -> while (c.moveToNext()) newest.merge(c.getLong(0), c.getLong(1) * 1000, ::maxOf) }
         return newest
     }
@@ -459,10 +519,18 @@ class MessageStore(private val context: Context) {
     private fun threadsWithMessages(): Set<Long>? = try {
         val ids = HashSet<Long>()
         resolver.query(
-            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.THREAD_ID), "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}", null, null,
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(Telephony.Sms.THREAD_ID),
+            "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}",
+            null,
+            null,
         )?.use { c -> while (c.moveToNext()) ids += c.getLong(0) } ?: return null
         resolver.query(
-            Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms.THREAD_ID), "$REAL_MMS AND ${Telephony.Mms.MESSAGE_BOX} != ${Telephony.Mms.MESSAGE_BOX_DRAFTS}", null, null,
+            Telephony.Mms.CONTENT_URI,
+            arrayOf(Telephony.Mms.THREAD_ID),
+            "$REAL_MMS AND ${Telephony.Mms.MESSAGE_BOX} != ${Telephony.Mms.MESSAGE_BOX_DRAFTS}",
+            null,
+            null,
         )?.use { c -> while (c.moveToNext()) ids += c.getLong(0) } ?: return null
         ids
     } catch (e: RuntimeException) {
@@ -472,7 +540,11 @@ class MessageStore(private val context: Context) {
     private fun unreadByThread(): Map<Long, Int> {
         val counts = mutableMapOf<Long, Int>()
         resolver.query(
-            Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.THREAD_ID, Telephony.Sms.BODY), "${Telephony.Sms.READ} = 0", null, null,
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms.THREAD_ID, Telephony.Sms.BODY),
+            "${Telephony.Sms.READ} = 0",
+            null,
+            null,
         )?.use { c ->
             while (c.moveToNext()) {
                 if (Reactions.parse(c.getString(1).orEmpty()) == null) counts.merge(c.getLong(0), 1, Int::plus)
@@ -512,7 +584,7 @@ class MessageStore(private val context: Context) {
         const val FIRST = 50
 
         /** MMS message type 130: a notice that a message is waiting at the carrier. */
-        private const val PduHeadersNotification = 130
+        private const val PDU_HEADERS_NOTIFICATION = 130
 
         /**
          * Real messages only: sent (128), waiting (130) and downloaded (132). Not delivery

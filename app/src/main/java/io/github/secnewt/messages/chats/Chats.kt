@@ -71,6 +71,7 @@ enum class SendStatus(val label: String) {
     SENT("Sent"),
     DELIVERED("Delivered"),
     FAILED("Not sent"),
+
     /** Sent, but the carrier reported it never reached them. */
     NOT_DELIVERED("Not delivered"),
     ;
@@ -87,7 +88,11 @@ enum class SendStatus(val label: String) {
          * (STATUS: -1 none, 0 delivered, 32 pending, 64 or more failed).
          */
         fun ofSms(type: Int, deliveryStatus: Int, timeMillis: Long, now: Long): SendStatus = when (type) {
-            2 -> when { deliveryStatus == 0 -> DELIVERED; deliveryStatus >= 64 -> NOT_DELIVERED; else -> SENT } // Sent
+            2 -> when {
+                deliveryStatus == 0 -> DELIVERED;
+                deliveryStatus >= 64 -> NOT_DELIVERED;
+                else -> SENT
+            } // Sent
             4, 6 -> if (now - timeMillis > STUCK_AFTER_MILLIS) FAILED else SENDING // Outbox, Queued
             5 -> FAILED
             else -> NONE
