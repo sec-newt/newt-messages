@@ -5,19 +5,22 @@ import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.ContentObserver
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.ContactsContract
 import android.provider.Telephony
 import android.text.format.DateFormat
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,16 +34,13 @@ import io.github.secnewt.messages.chats.ChatTab
 import io.github.secnewt.messages.chats.GroupNames
 import io.github.secnewt.messages.chats.Message
 import io.github.secnewt.messages.mms.Mms
-import android.net.Uri
-import android.widget.Toast
 import io.github.secnewt.messages.notify.Notifier
 import io.github.secnewt.messages.sms.MessageStore
 import io.github.secnewt.messages.sms.Outgoing
 import io.github.secnewt.messages.ui.ChatDetailsScreen
 import io.github.secnewt.messages.ui.ChatListScreen
-import io.github.secnewt.messages.ui.NewChatScreen
-import android.provider.ContactsContract
 import io.github.secnewt.messages.ui.ChatScreen
+import io.github.secnewt.messages.ui.NewChatScreen
 import io.github.secnewt.messages.ui.WelcomeScreen
 import io.github.secnewt.ui.NewtTheme
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var version by mutableIntStateOf(0)
     private var openThread by mutableStateOf<Long?>(null)
     private var isDefault by mutableStateOf(false)
+
     // One store for as long as the app is open, so contacts and lookups aren't redone on every
     // refresh; and the last chat list, shown straight away while a fresh one loads.
     private val messageStore by lazy { MessageStore(this) }
@@ -61,6 +62,7 @@ class MainActivity : ComponentActivity() {
     private var showDetails by mutableStateOf(false)
     private var newChat by mutableStateOf(false)
     private var showSettings by mutableStateOf(false)
+
     // Where a number chosen from contacts goes (the Add someone dialog).
     private var picked: ((String) -> Unit)? = null
     private val pickNumber = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -72,12 +74,15 @@ class MainActivity : ComponentActivity() {
     }
     private var startDraft by mutableStateOf("")
     private val sending = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     // Pictures, videos or words shared from another app, waiting for me to pick a chat.
     private var shared by mutableStateOf<List<io.github.secnewt.messages.chats.Attachment>>(emptyList())
     private var sharedText by mutableStateOf("")
+
     // A message that couldn't be sent, going back into its chat's message box.
     private data class Unsent(val thread: Long, val text: String, val attachments: List<io.github.secnewt.messages.chats.Attachment>)
     private var unsent by mutableStateOf<Unsent?>(null)
+
     // Who an "sms:" link was for, so a brand-new chat (no messages yet) can still open; and
     // which chat that is, so those people and the link's words never show up in another chat.
     private var startPeople by mutableStateOf<List<String>>(emptyList())
@@ -250,7 +255,11 @@ class MainActivity : ComponentActivity() {
             ?: thread?.takeIf { it == startThread && startPeople.isNotEmpty() }?.let {
                 val people = startPeople.map(store::person)
                 Chat(
-                    it, people, "", System.currentTimeMillis(), name = GroupNames(this).name(it),
+                    it,
+                    people,
+                    "",
+                    System.currentTimeMillis(),
+                    name = GroupNames(this).name(it),
                     colors = io.github.secnewt.messages.chats.PersonColorStore(this).colors(it, people),
                 )
             }
@@ -292,7 +301,9 @@ class MainActivity : ComponentActivity() {
                     ) { spoke ->
                         if (!spoke) {
                             Toast.makeText(
-                                this, "No voice found. Check Android's text-to-speech settings (Voice settings, just above).", Toast.LENGTH_LONG,
+                                this,
+                                "No voice found. Check Android's text-to-speech settings (Voice settings, just above).",
+                                Toast.LENGTH_LONG,
                             ).show()
                         }
                     }
@@ -318,11 +329,19 @@ class MainActivity : ComponentActivity() {
             }
             val sharing = shared.isNotEmpty() || sharedText.isNotBlank()
             var archiveHelp by rememberSaveable { mutableStateOf(io.github.secnewt.messages.settings.SettingsStore(this).archiveHelp()) }
-            if (sharing) BackHandler { shared = emptyList(); sharedText = "" }
+            if (sharing) {
+                BackHandler {
+                    shared = emptyList()
+                    sharedText = ""
+                }
+            }
             ChatListScreen(
                 chats, tab, onTab = { tab = it }, onOpen = { openThread = it.threadId }, time = ::time,
                 sharing = if (sharing) io.github.secnewt.messages.chats.Sharing.label(shared, sharedText) else null,
-                onCancelShare = { shared = emptyList(); sharedText = "" },
+                onCancelShare = {
+                    shared = emptyList()
+                    sharedText = ""
+                },
                 onNewChat = { newChat = true },
                 onBulk = { action, picked -> Thread { bulk(action, picked) }.start() },
                 onOpenSettings = { showSettings = true },
@@ -631,7 +650,9 @@ class MainActivity : ComponentActivity() {
                 ContactsContract.CommonDataKinds.Phone.TYPE,
                 ContactsContract.CommonDataKinds.Phone.LABEL,
             ),
-            null, null, null,
+            null,
+            null,
+            null,
         )?.use { c ->
             buildList {
                 while (c.moveToNext()) {
@@ -727,8 +748,11 @@ class MainActivity : ComponentActivity() {
     private fun clockTime(millis: Long): String = DateFormat.getTimeFormat(this).format(Date(millis))
 
     private fun time(millis: Long): String =
-        if (DateUtils.isToday(millis)) DateFormat.getTimeFormat(this).format(Date(millis))
-        else DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+        if (DateUtils.isToday(millis)) {
+            DateFormat.getTimeFormat(this).format(Date(millis))
+        } else {
+            DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+        }
 
     companion object {
         const val EXTRA_THREAD = "thread"

@@ -1,32 +1,34 @@
 package io.github.secnewt.messages.ui
 
-import io.github.secnewt.messages.chats.PhoneFormat
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.foundation.clickable
-
-import io.github.secnewt.ui.NewtChoice
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.onClick
-import io.github.secnewt.ui.NewtButton
-import io.github.secnewt.ui.NewtPrimaryButton
-import io.github.secnewt.ui.NewtTone
-import io.github.secnewt.ui.NewtStateChip
-import io.github.secnewt.ui.NewtSettingsCard
-import io.github.secnewt.ui.NewtSwitchRow
-import io.github.secnewt.ui.newtStripe
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -34,34 +36,15 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -73,8 +56,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,7 +72,16 @@ import androidx.compose.ui.unit.dp
 import io.github.secnewt.messages.chats.Chat
 import io.github.secnewt.messages.chats.Person
 import io.github.secnewt.messages.chats.PersonHue
+import io.github.secnewt.messages.chats.PhoneFormat
+import io.github.secnewt.ui.NewtButton
+import io.github.secnewt.ui.NewtChoice
+import io.github.secnewt.ui.NewtPrimaryButton
+import io.github.secnewt.ui.NewtSettingsCard
+import io.github.secnewt.ui.NewtStateChip
+import io.github.secnewt.ui.NewtSwitchRow
+import io.github.secnewt.ui.NewtTone
 import io.github.secnewt.ui.neonFieldColors
+import io.github.secnewt.ui.newtStripe
 
 /**
  * Everything about a chat: who's in it (text, call, save an unknown number to contacts, or
@@ -120,8 +119,12 @@ fun ChatDetailsScreen(
     coloring?.let { address ->
         val person = chat.people.first { it.address == address }
         ColorDialog(
-            chat, person,
-            onPick = { hue, everyChat -> coloring = null; onPickColor(person, hue, everyChat) },
+            chat,
+            person,
+            onPick = { hue, everyChat ->
+                coloring = null
+                onPickColor(person, hue, everyChat)
+            },
             onCancel = { coloring = null },
         )
     }
@@ -139,7 +142,10 @@ fun ChatDetailsScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { blocking = null; onBlock(person, true) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                TextButton(onClick = {
+                    blocking = null
+                    onBlock(person, true)
+                }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Block", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -153,11 +159,24 @@ fun ChatDetailsScreen(
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var deleting by rememberSaveable { mutableStateOf(false) }
 
-    if (renaming) RenameGroupDialog(chat.name.orEmpty(), onRename = { renaming = false; onRename(it) }, onCancel = { renaming = false })
-    if (deleting) DeleteChatDialog(chat.title, onDelete = { deleting = false; onDelete() }, onCancel = { deleting = false })
+    if (renaming) {
+        RenameGroupDialog(chat.name.orEmpty(), onRename = {
+            renaming = false
+            onRename(it)
+        }, onCancel = { renaming = false })
+    }
+    if (deleting) {
+        DeleteChatDialog(chat.title, onDelete = {
+            deleting = false
+            onDelete()
+        }, onCancel = { deleting = false })
+    }
     if (adding) {
         AddPersonDialog(
-            onAdd = { number -> adding = false; onNewMembers(chat.people.map { it.address } + number) },
+            onAdd = { number ->
+                adding = false
+                onNewMembers(chat.people.map { it.address } + number)
+            },
             onPickContact = onPickContact,
             onCancel = { adding = false },
             isGroup = chat.isGroup,
@@ -240,7 +259,9 @@ fun ChatDetailsScreen(
                     NewtSwitchRow("Archive", chat.archived, onArchive, hint = "Out of the list until someone writes")
                     if (onNotificationSettings != null) {
                         io.github.secnewt.ui.NewtValueRow(
-                            "Sound and alerts", null, onClick = onNotificationSettings,
+                            "Sound and alerts",
+                            null,
+                            onClick = onNotificationSettings,
                             hint = "Its own sound, or make it a priority chat",
                         )
                     }
@@ -299,7 +320,10 @@ private fun MemberRow(
                         Swatch(hue, size = 22)
                     }
                 },
-                onClick = { menu = false; action() },
+                onClick = {
+                    menu = false
+                    action()
+                },
                 modifier = Modifier.heightIn(min = 56.dp).then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier),
             )
         if (compact) {
@@ -506,7 +530,10 @@ private fun SwatchTile(hue: PersonHue?, who: String?, selected: Boolean, modifie
                 contentDescription = spoken
                 this.selected = selected
                 role = androidx.compose.ui.semantics.Role.RadioButton
-                onClick { onClick(); true }
+                onClick {
+                    onClick()
+                    true
+                }
             }
             .padding(8.dp),
     ) {

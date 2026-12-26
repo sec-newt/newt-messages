@@ -1,13 +1,5 @@
 package io.github.secnewt.messages.ui
 
-import io.github.secnewt.ui.NewtSteps
-import io.github.secnewt.ui.NewtStep
-import io.github.secnewt.ui.NewtStepState
-import io.github.secnewt.ui.NewtPrimaryButton
-import io.github.secnewt.ui.NewtSettingsCard
-import io.github.secnewt.ui.NewtInfo
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +8,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -26,6 +20,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.secnewt.messages.R
+import io.github.secnewt.ui.NewtInfo
+import io.github.secnewt.ui.NewtPrimaryButton
+import io.github.secnewt.ui.NewtSettingsCard
+import io.github.secnewt.ui.NewtStep
+import io.github.secnewt.ui.NewtStepState
+import io.github.secnewt.ui.NewtSteps
 
 /**
  * Shown until Newt Messages is the phone's messaging app: numbered steps with the button on the

@@ -9,15 +9,15 @@ import android.content.Intent
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -56,7 +56,9 @@ class RotationTest {
     fun setUp() {
         shadowOf(app.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_SMS)
         shadowOf(app).grantPermissions(
-            Manifest.permission.READ_CONTACTS, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_PHONE_NUMBERS,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.POST_NOTIFICATIONS,
+            Manifest.permission.READ_PHONE_NUMBERS,
         )
         Robolectric.setupContentProvider(OneChatStore::class.java, "mms-sms")
     }
@@ -201,7 +203,7 @@ class RotationTest {
         private fun rows(uri: Uri, projection: Array<String>?): Cursor =
             when (uri.lastPathSegment) {
                 "threadID" -> MatrixCursor(arrayOf("_id")).apply { addRow(arrayOf(42L)) }
-                "canonical-addresses" -> MatrixCursor(arrayOf("_id", "address")).apply { 
+                "canonical-addresses" -> MatrixCursor(arrayOf("_id", "address")).apply {
                     addRow(arrayOf<Any>(1L, "2145550100"))
                     addRow(arrayOf<Any>(2L, "4695550175"))
                 }

@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.Settings
-import androidx.core.app.Person as NotificationPerson
 import androidx.core.content.LocusIdCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -17,6 +16,7 @@ import io.github.secnewt.messages.MainActivity
 import io.github.secnewt.messages.R
 import io.github.secnewt.messages.chats.Chat
 import io.github.secnewt.messages.chats.Person
+import androidx.core.app.Person as NotificationPerson
 
 /**
  * Each chat as an Android "conversation". With one, a chat's notifications sit in the

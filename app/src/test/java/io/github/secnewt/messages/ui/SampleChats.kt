@@ -8,6 +8,7 @@ import io.github.secnewt.messages.chats.Reaction
 /** Made-up chats for screenshots. */
 object SampleChats {
     const val HOUR = 3_600_000L
+
     /** "Now" for the sample chats, so the day line reads "Today". */
     const val NOW = 12 * HOUR
     val vera = Person("+19725550111", "Vera")
@@ -34,7 +35,10 @@ object SampleChats {
         Message(4, "Thank you both!", 11 * HOUR, vera),
         Message(-5, "The new chairs", 11 * HOUR + 60_000, sam, images = listOf("content://mms/part/1")),
         Message(
-            -7, "Here's Sunday's bulletin", 11 * HOUR + 90_000, mom,
+            -7,
+            "Here's Sunday's bulletin",
+            11 * HOUR + 90_000,
+            mom,
             files = listOf(io.github.secnewt.messages.chats.Attachment("content://mms/part/2", "bulletin.pdf", "application/pdf")),
         ),
         Message(-6, "Picture or group message, not downloaded yet", 11 * HOUR + 120_000, mom, waiting = true),

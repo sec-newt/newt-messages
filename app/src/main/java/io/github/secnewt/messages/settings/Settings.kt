@@ -125,8 +125,11 @@ object Speaking {
     /** "Message from Vera", or the number read digit by digit. */
     fun text(name: String?, number: String, group: String?): String {
         val who = name ?: number.filter { it.isDigit() }.let { d ->
-            if (d.length == 10) listOf(d.substring(0, 3), d.substring(3, 6), d.substring(6)).joinToString(", ") { it.toList().joinToString(" ") }
-            else d.toList().joinToString(" ")
+            if (d.length == 10) {
+                listOf(d.substring(0, 3), d.substring(3, 6), d.substring(6)).joinToString(", ") { it.toList().joinToString(" ") }
+            } else {
+                d.toList().joinToString(" ")
+            }
         }
         return if (group != null) "Message from $who, in $group" else "Message from $who"
     }

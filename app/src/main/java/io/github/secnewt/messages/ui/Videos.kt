@@ -30,8 +30,10 @@ object Videos {
     /** What making a video smaller came to. */
     sealed interface Result {
         class Made(val bytes: ByteArray) : Result
+
         /** Too long to fit at any watchable quality. */
         data object TooLong : Result
+
         /** It couldn't be read or the phone's encoder couldn't make it. */
         data object Failed : Result
     }

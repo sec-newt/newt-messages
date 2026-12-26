@@ -21,7 +21,8 @@ class Blocking(private val context: Context) {
     /** True if it worked. */
     fun block(number: String): Boolean = try {
         context.contentResolver.insert(
-            BlockedNumbers.CONTENT_URI, ContentValues().apply { put(BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number) },
+            BlockedNumbers.CONTENT_URI,
+            ContentValues().apply { put(BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number) },
         ) != null
     } catch (e: Exception) {
         false
